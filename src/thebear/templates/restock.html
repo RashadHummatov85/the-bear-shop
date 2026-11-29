@@ -35,16 +35,23 @@
     <table id="lines">
       <tr><th>Item</th><th class="r">Free / target</th><th class="r">On the way</th><th class="r">Buying price</th><th class="r">Order</th><th class="r">Line total</th></tr>
       {% for i in items %}
-      <tr class="{{ 'hot' if i.status == 'out' }}">
+      <tr class="{{ 'hot' if i.status == 'out' or i.chosen }}" {% if i.chosen %}id="chosen" style="box-shadow: inset 3px 0 0 var(--red)"{% endif %}>
         <td><div class="item">{{ tile(i.category, sku=i.sku) }}<div><b>{{ i.name }}</b><small>{{ badge(i.status) }}</small></div></div></td>
         <td class="r num">{{ i.available }} / {{ i.target_level }}</td>
-        <td class="r num">{{ i.on_order or '–' }}</td>
+        <td class="r num">{{ i.on_order or '–' }}{% if i.late %} <span class="badge late">Late</span>{% endif %}</td>
         <td class="r num">{{ i.cost_cents|euro }}<small style="display:block;color:{{ 'var(--red)' if i.cost_change > 0 else 'var(--green)' }}">{% if i.cost_change %}{{ '+' if i.cost_change > 0 }}{{ i.cost_change|euro }} in 2 weeks{% endif %}</small></td>
-        <td class="r">{{ stepper('qty_%d'|format(i.id), i.to_buy) }}</td>
+        <td class="r">{{ stepper('qty_%d'|format(i.id), i.suggest) }}</td>
         <td class="r num"><b data-line="qty_{{ i.id }}">–</b></td>
       </tr>
       {% endfor %}
     </table>
+    {% for i in items if i.chosen and i.on_order %}
+    <div style="padding: 14px 18px 0">
+      <div class="note-box red">{{ icon('alert') }}<span>
+        <b>{{ i.name }}</b>: {{ i.on_order }} are already on the way{% if i.late %} but that delivery is <b>late</b>{% endif %}.
+        This order is extra – lower the amount if the late delivery will still come.</span></div>
+    </div>
+    {% endfor %}
     {% set dearer = items|selectattr('cost_change', 'gt', 0)|list %}
     {% if dearer %}
     <div style="padding: 14px 18px">

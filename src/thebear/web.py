@@ -164,6 +164,7 @@ def register_routes(app):
         waiting = shop.purchasing.waiting()
         tickets = shop.purchasing.shopping_list()
         ready = shop.orders.list("Ready")
+        late_ids = shop.purchasing.late_items()
         alerts = []
         for item in low:
             if item["status"] == "out":
@@ -187,7 +188,7 @@ def register_routes(app):
             shelves.append({"name": cat, "count": len(items),
                             "low": sum(1 for i in items if i["status"] != "ok"),
                             "units": sum(i["on_hand"] for i in items)})
-        return render_template("today.html", low=low, open_orders=open_orders, counts=counts, shelves=shelves,
+        return render_template("today.html", low=low, open_orders=open_orders, counts=counts, shelves=shelves, late_ids=late_ids,
                                waiting=waiting, tickets=tickets, ready=ready, alerts=alerts,
                                stock_value=shop.stock.stock_value(), sales=shop.orders.sales_last_days(),
                                ticket=tickets[0] if tickets else None)
@@ -383,8 +384,10 @@ def register_routes(app):
         if sid is None:
             sid = tickets[0]["supplier_id"] if tickets else (suppliers[0]["id"] if suppliers else None)
         supplier = shop.purchasing.suppliers.get(sid) if sid else None
-        items = shop.purchasing.supplier_items(sid) if sid else []
+        items = shop.purchasing.supplier_items(sid, request.args.get("item", type=int)) if sid else []
+        late_ids = shop.purchasing.late_items()
         for i in items:
+            i["late"] = i["id"] in late_ids
             i["cost_change"] = shop.prices.cost_change(i["id"])
         by_supplier = {t["supplier_id"]: t for t in tickets}
         return render_template("restock.html", tickets=tickets, suppliers=suppliers, supplier=supplier,

@@ -14,6 +14,7 @@
   </div>
   <div class="tools">
     <a class="btn btn-grey" href="{{ url_for('price_edit', product_id=item.id) }}">{{ icon('price') }} Prices</a>
+    {% if user.role == 'owner' %}<a class="btn btn-line" href="{{ url_for('restock', supplier=item.supplier_id, item=item.id) }}">{{ icon('truck') }} Order from {{ item.supplier_name }}</a>{% endif %}
     <a class="btn btn-red" href="{{ url_for('count', cat=item.category, item=item.id) }}">{{ icon('count') }} Count this item</a>
   </div>
 </div>

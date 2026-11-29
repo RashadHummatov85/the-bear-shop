@@ -43,8 +43,18 @@ class PurchaseService:
             t["arrives"] = self.clock.today() + timedelta(days=s["lead_days"])
         return sorted(tickets.values(), key=lambda t: -len(t["lines"]))
 
-    def supplier_items(self, supplier_id):
-        return [i for i in self.stock.levels() if i["supplier_id"] == supplier_id]
+    def supplier_items(self, supplier_id, chosen=None):
+        """All items of a supplier with an amount to put in the order form.
+        Low items get the shopping-list amount. An item the owner picked on purpose
+        ('Order more') gets enough to reach the target even if some is still on the way,
+        for example when that delivery is late."""
+        items = [i for i in self.stock.levels() if i["supplier_id"] == supplier_id]
+        for i in items:
+            i["chosen"] = i["id"] == chosen
+            i["suggest"] = i["to_buy"]
+            if i["chosen"] and not i["to_buy"]:
+                i["suggest"] = max(i["target_level"] - i["available"], 1)
+        return items
 
     # ---- sending ----
 
@@ -149,6 +159,15 @@ class PurchaseService:
             item["late"] = self.is_late(item)
             rows.append(item)
         return rows
+
+    def late_items(self):
+        """Ids of items that are still owed on a late supplier order."""
+        ids = set()
+        for po in self.waiting():
+            if po["late"]:
+                ids.update(l["product_id"] for l in self.orders.lines(po["id"])
+                           if l["qty_ordered"] > l["qty_received"])
+        return ids
 
     def history(self):
         return [r for r in self.orders.all() if r["status"] not in OPEN]
