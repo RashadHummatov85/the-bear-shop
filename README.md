@@ -2,7 +2,7 @@
 
 Software Engineering individual project, topic 7 *Inventory and Order System for a Small Shop*.
 
-**Student:** Rashad Hummatov · **Group:** _(group number)_
+**Student:** Rashad Hummatov · **Group:** M666I4
 
 THE BEAR is a small honey, tea, coffee and pantry shop. The web app helps the owner and the shop
 assistants to

@@ -113,7 +113,7 @@ const cover = [
     "Project Report: THE BEAR – Inventory and Order System for a Small Shop",
     "Rashad Hummatov",
     "Azerbaijan Technical University",
-    "Engineering Mathematics and Artificial Intelligence / I/M666i4",
+    "Engineering Mathematics and Artificial Intelligence / M666I4",
     "Software Engineering",
     "29.11.2026",
   ].map((t) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 240 }, children: [new TextRun(t)] })),
