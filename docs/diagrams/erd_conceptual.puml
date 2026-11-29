@@ -1,0 +1,38 @@
+@startuml erd_conceptual
+hide circle
+hide empty members
+skinparam linetype ortho
+
+entity USER
+entity SUPPLIER
+entity PRODUCT
+entity PRICE
+entity STOCK_MOVEMENT
+entity CUSTOMER
+entity CUSTOMER_ORDER
+entity ORDER_LINE
+entity ORDER_EVENT
+entity RETURN
+entity PURCHASE_ORDER
+entity PO_LINE
+entity DELIVERY
+entity DELIVERY_LINE
+
+SUPPLIER ||--o{ PRODUCT : supplies
+PRODUCT ||--|{ PRICE : has
+PRODUCT ||--o{ STOCK_MOVEMENT : changes
+USER |o--o{ STOCK_MOVEMENT : records
+CUSTOMER ||--o{ CUSTOMER_ORDER : places
+CUSTOMER_ORDER ||--|{ ORDER_LINE : contains
+PRODUCT ||--o{ ORDER_LINE : "ordered in"
+CUSTOMER_ORDER ||--|{ ORDER_EVENT : "goes through"
+ORDER_LINE ||--o{ RETURN : "returned as"
+SUPPLIER ||--o{ PURCHASE_ORDER : receives
+PURCHASE_ORDER ||--|{ PO_LINE : contains
+PRODUCT ||--o{ PO_LINE : "bought in"
+PURCHASE_ORDER ||--o{ DELIVERY : "arrives in"
+DELIVERY ||--|{ DELIVERY_LINE : contains
+PO_LINE ||--o{ DELIVERY_LINE : "delivered by"
+USER |o--o{ CUSTOMER_ORDER : enters
+USER |o--o{ PURCHASE_ORDER : sends
+@enduml

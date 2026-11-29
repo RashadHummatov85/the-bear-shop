@@ -1,0 +1,37 @@
+@startuml seq_05_pickup_return
+title SD-05 Pickup and a later return (UC-05, UC-06, FR-22, FR-25, FR-26, FR-27)
+actor Assistant
+participant "web.py" as W
+participant "OrderService" as O
+participant "ProductRepo" as PR
+participant "MovementRepo" as M
+participant "OrderRepo" as OR
+
+Assistant -> W : POST /orders/7/move (to = Completed)
+W -> O : move(7, "Completed")
+O -> O : can_move("Ready", "Completed")
+loop each line
+  O -> PR : change_on_hand(product, -qty)
+  O -> M : add(product, -qty, "sale")
+end
+O -> OR : set_status(Completed) + event
+W --> Assistant : order page, "Customer brings something back" form
+
+== a few days later ==
+Assistant -> W : POST /orders/7/return (line, qty 1, reason, condition)
+W -> O : return_item(7, line, 1, reason, back_to_shelf)
+alt more than 14 days since pickup, or qty > bought − returned, or no reason
+  O --> W : ShopError
+  W --> Assistant : message, nothing saved
+else ok
+  O -> OR : add_return(line, 1, refund = 1 × price paid)
+  opt back on shelf
+    O -> PR : change_on_hand(product, +1)
+    O -> M : add(product, +1, "return")
+  end
+  opt everything returned now
+    O -> OR : set_status(Returned)
+  end
+  W --> Assistant : "Give back €8.00 to the customer"
+end
+@enduml

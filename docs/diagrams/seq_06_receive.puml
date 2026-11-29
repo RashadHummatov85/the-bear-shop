@@ -1,0 +1,36 @@
+@startuml seq_06_receive
+title SD-06 Receive a partial delivery, then close the rest (UC-08, UC-09, FR-13, FR-14, FR-16)
+actor Assistant
+actor Owner
+participant "web.py" as W
+participant "PurchaseService" as P
+participant "PurchaseRepo" as PO
+participant "ProductRepo" as PR
+participant "MovementRepo" as M
+
+Assistant -> W : POST /restock/orders/2/receive\n(sencha good 6, thyme good 7 damaged 1)
+W -> P : receive(2, amounts, user)
+P -> P : status is Sent or Partly received?
+loop each line
+  P -> P : good + damaged ≤ still expected?
+end
+alt amount too high or nothing entered
+  P --> W : ShopError("…only 4 still expected…")
+  W --> Assistant : message, no stock change
+else ok
+  P -> PO : add_delivery(2)
+  loop each line with amounts
+    P -> PO : add_delivery_line(good, damaged)
+    P -> PR : change_on_hand(product, +good)
+    P -> M : add(product, +good, "delivery")
+  end
+  P -> PO : set_status(Partly received)
+  W --> Assistant : "Delivery saved"
+end
+
+== supplier says the rest will not come ==
+Owner -> W : POST /restock/orders/2/close
+W -> P : close_rest(2)
+P -> PO : set_status(Closed)
+note right : open amount no longer\ncounts as "on the way",\nitem shows up on the\nshopping list again
+@enduml

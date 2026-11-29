@@ -1,0 +1,156 @@
+@startuml erd_logical
+hide circle
+skinparam linetype ortho
+
+entity users {
+  * id : INTEGER <<PK>>
+  --
+  * email : TEXT <<UNIQUE>>
+  * name : TEXT
+  * role : TEXT (owner|assistant)
+  * password_hash : TEXT
+}
+entity suppliers {
+  * id : INTEGER <<PK>>
+  --
+  * name : TEXT <<UNIQUE>>
+  contact : TEXT
+  phone : TEXT
+  * lead_days : INTEGER ≥ 0
+}
+entity products {
+  * id : INTEGER <<PK>>
+  --
+  * sku : TEXT <<UNIQUE>>
+  * name, category, unit : TEXT
+  * on_hand : INTEGER ≥ 0 <<derived, kept>>
+  * min_level : INTEGER ≥ 0
+  * target_level : INTEGER > min
+  * supplier_id : INTEGER <<FK>>
+}
+entity prices {
+  * id : INTEGER <<PK>>
+  --
+  * product_id : <<FK>>
+  * sell_cents : INTEGER > 0
+  * cost_cents : INTEGER > 0
+  * valid_from : DATE
+  changed_by : <<FK users>>
+  note : TEXT
+}
+entity stock_movements {
+  * id : INTEGER <<PK>>
+  --
+  * product_id : <<FK>>
+  * change : INTEGER
+  * reason : TEXT
+  ref : TEXT
+  * at : DATETIME
+  user_id : <<FK>>
+}
+entity customers {
+  * id : INTEGER <<PK>>
+  --
+  * name : TEXT
+  phone : TEXT
+}
+entity customer_orders {
+  * id : INTEGER <<PK>>
+  --
+  * customer_id : <<FK>>
+  * status : TEXT
+  * created_at : DATETIME
+  pickup_date : DATE
+  note : TEXT
+  created_by : <<FK users>>
+}
+entity order_lines {
+  * id : INTEGER <<PK>>
+  --
+  * order_id : <<FK>>
+  * product_id : <<FK>>
+  * qty : INTEGER > 0
+  * unit_price_cents : INTEGER
+  UNIQUE(order_id, product_id)
+}
+entity order_events {
+  * id : INTEGER <<PK>>
+  --
+  * order_id : <<FK>>
+  from_status : TEXT
+  * to_status : TEXT
+  * at : DATETIME
+  user_id : <<FK>>
+  note : TEXT
+}
+entity returns {
+  * id : INTEGER <<PK>>
+  --
+  * order_line_id : <<FK>>
+  * qty : INTEGER > 0
+  * reason : TEXT
+  * back_to_shelf : 0|1
+  * refund_cents : INTEGER
+  * at : DATETIME
+  user_id : <<FK>>
+}
+entity purchase_orders {
+  * id : INTEGER <<PK>>
+  --
+  * supplier_id : <<FK>>
+  * status : TEXT
+  * sent_at : DATETIME
+  * expected_date : DATE
+  note : TEXT
+  created_by : <<FK users>>
+}
+entity po_lines {
+  * id : INTEGER <<PK>>
+  --
+  * po_id : <<FK>>
+  * product_id : <<FK>>
+  * qty_ordered : INTEGER > 0
+  * qty_received : INTEGER <<derived, kept>>
+  * qty_rejected : INTEGER <<derived, kept>>
+  * unit_cost_cents : INTEGER
+  UNIQUE(po_id, product_id)
+}
+entity deliveries {
+  * id : INTEGER <<PK>>
+  --
+  * po_id : <<FK>>
+  * received_at : DATETIME
+  user_id : <<FK>>
+  note : TEXT
+}
+entity delivery_lines {
+  * id : INTEGER <<PK>>
+  --
+  * delivery_id : <<FK>>
+  * po_line_id : <<FK>>
+  * qty_received : INTEGER ≥ 0
+  * qty_rejected : INTEGER ≥ 0
+}
+
+suppliers ||--o{ products
+products ||--|{ prices
+products ||--o{ stock_movements
+customers ||--o{ customer_orders
+customer_orders ||--|{ order_lines
+products ||--o{ order_lines
+customer_orders ||--|{ order_events
+order_lines ||--o{ returns
+suppliers ||--o{ purchase_orders
+purchase_orders ||--|{ po_lines
+products ||--o{ po_lines
+purchase_orders ||--o{ deliveries
+deliveries ||--|{ delivery_lines
+po_lines ||--o{ delivery_lines
+users |o--o{ prices
+users |o--o{ stock_movements
+users |o--o{ customer_orders
+users |o--o{ order_events
+users |o--o{ returns
+users |o--o{ purchase_orders
+users |o--o{ deliveries
+@enduml

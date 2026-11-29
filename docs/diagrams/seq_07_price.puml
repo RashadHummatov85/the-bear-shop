@@ -1,0 +1,26 @@
+@startuml seq_07_price
+title SD-07 Change a price (UC-10, FR-28, FR-29, FR-30)
+actor Owner
+participant "web.py" as W
+participant "PriceService" as P
+participant "PriceRepo" as R
+database SQLite as DB
+
+Owner -> W : POST /prices/2 (sell 10.50, buy 6.40, from 02.12)
+W -> W : role == owner? (else 403)
+W -> P : change(2, "10.50", "6.40", "2026-12-02", user)
+P -> P : to_cents(), > 0, sell ≥ buy, start ≥ today
+alt rule broken
+  P --> W : ShopError("Selling price is lower than the buying price.")
+  W --> Owner : form with message
+else ok
+  P -> R : on_day(2, "2026-12-02")
+  alt a price already starts that day
+    P -> R : replace(...)
+  else
+    P -> R : add(...)
+  end
+  R -> DB : commit
+  W --> Owner : "New price saved from Wed 02 Dec. Old orders keep their price."
+end
+@enduml

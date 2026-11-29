@@ -1,0 +1,26 @@
+@startuml seq_01_login
+title SD-01 Log in and open an owner page (UC-01, FR-01, FR-02)
+actor Assistant
+participant "web.py" as W
+participant "AuthService" as A
+participant "UserRepo" as UR
+database SQLite as DB
+
+Assistant -> W : POST /login (email, password)
+W -> A : login(email, password)
+A -> UR : by_email(email)
+UR -> DB : SELECT … WHERE lower(email)=lower(?)
+DB --> UR : user row
+alt wrong email or password
+  A --> W : ShopError("Wrong email or password")
+  W --> Assistant : login page with message
+else correct
+  A --> W : user
+  W -> W : session["user_id"] = id
+  W --> Assistant : redirect to Today
+end
+
+Assistant -> W : GET /restock
+W -> W : owner_only: role == "assistant"
+W --> Assistant : 403 "Owner only"
+@enduml

@@ -1,0 +1,26 @@
+@startuml seq_03_count
+title SD-03 Count an item on the shelf (UC-03, FR-06, FR-07)
+actor Assistant
+participant "web.py" as W
+participant "StockService" as S
+participant "ProductRepo" as PR
+participant "MovementRepo" as M
+database SQLite as DB
+
+Assistant -> W : GET /count?cat=Honey
+W -> S : levels("Honey")
+W --> Assistant : big counter, filled with system number
+Assistant -> W : POST /count/2 (counted = 14)
+W -> S : count(2, "14", user)
+alt not a whole number or below 0
+  S --> W : ShopError
+  W --> Assistant : message, stock unchanged
+else ok
+  S -> PR : get(2) – on_hand 16
+  S -> PR : change_on_hand(2, -2)
+  S -> M : add(2, -2, "count", ...)
+  PR -> DB : UPDATE + INSERT in one transaction
+  S --> W : diff = -2
+  W --> Assistant : "Saved. Stock changed by -2", next item
+end
+@enduml
