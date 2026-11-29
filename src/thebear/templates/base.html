@@ -1,0 +1,60 @@
+{% from "macros.html" import icon, logo with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · THE BEAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if user %}
+{% set page = request.endpoint %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('today') }}">{{ logo() }} THE BEAR</a>
+  <nav class="nav">
+    <a href="{{ url_for('today') }}" class="{{ 'on' if page == 'today' }}">{{ icon('today') }}<span>Today</span></a>
+    <a href="{{ url_for('stock') }}" class="{{ 'on' if page in ('stock', 'product', 'product_new', 'count') }}">{{ icon('stock') }}<span>Stock</span></a>
+    <a href="{{ url_for('orders') }}" class="{{ 'on' if page in ('orders', 'order', 'order_new') }}">{{ icon('orders') }}<span>Customer orders</span></a>
+    {% if user.role == 'owner' %}
+    <a href="{{ url_for('restock') }}" class="{{ 'on' if page in ('restock', 'supplier_orders', 'supplier_order', 'suppliers') }}">{{ icon('truck') }}<span>Supplier orders</span></a>
+    {% endif %}
+    <a href="{{ url_for('prices') }}" class="{{ 'on' if page in ('prices', 'price_edit') }}">{{ icon('price') }}<span>Prices</span></a>
+  </nav>
+  <div class="who">
+    <span class="avatar">{{ user.name.split()[0][0] }}{{ user.name.split()[-1][0] }}</span>
+    <span>{{ user.name }}<span class="role">{{ 'Owner' if user.role == 'owner' else 'Shop assistant' }}</span></span>
+    <a class="out" href="{{ url_for('logout') }}">Log out</a>
+  </div>
+  <a class="btn btn-red" href="{{ url_for('order_new') }}">{{ icon('plus') }} New order</a>
+</header>
+{% endif %}
+
+{% block body %}
+<main class="page">
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash">
+  {% for kind, text in messages %}<div class="toast {{ kind }}">{{ text }}</div>{% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<script>
+  // +/- buttons next to number fields
+  function bump(btn, by) {
+    const input = btn.parentElement.querySelector('input');
+    input.value = Math.max(0, (parseInt(input.value, 10) || 0) + by);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
