@@ -92,3 +92,12 @@ def test_count_page_saves(client, app):
     assert app.shop.stock.products.get(1)["on_hand"] == 3
     r = client.post("/count/1", data={"counted": "-4", "cat": "Coffee"}, follow_redirects=True)
     assert b"below 0" in r.data
+
+
+@pytest.mark.tc("TC-79", "FR-12 FR-25", "EP")
+def test_broken_forms_give_a_message(client):
+    login(client, "owner")
+    r = client.post("/restock/send", data={"qty_1": "3"}, follow_redirects=True)
+    assert r.status_code == 200 and b"Choose a supplier first" in r.data
+    r = client.post("/orders/1/return", data={"qty": "1", "reason": "x"}, follow_redirects=True)
+    assert r.status_code == 200 and b"Choose the item" in r.data

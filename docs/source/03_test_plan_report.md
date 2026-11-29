@@ -82,11 +82,11 @@ database and a fixed date (20.11.2026 10:00), so they do not depend on the real 
 <!-- AUTO:summary -->
 | | |
 |---|---|
-| Test cases (IDs) | 76 |
-| Test runs (with parameters) | 159 |
-| Passed | 159 |
+| Test cases (IDs) | 77 |
+| Test runs (with parameters) | 160 |
+| Passed | 160 |
 | Failed | 0 |
-| Equivalence partitioning | 20 test cases |
+| Equivalence partitioning | 21 test cases |
 | Boundary value analysis | 15 test cases |
 | Decision table | 2 test cases |
 | State transition | 10 test cases |
@@ -176,6 +176,7 @@ many of them passed. *Actual result* is taken from the last run (`docs/test_resu
 | TC-76 | NFR-08 | EP | Integration | Customers table columns | Only id, name, phone | as expected | 1/1 | ✔ |
 | TC-77 | FR-18, FR-15 | UC | System | Owner opens 'Order more' for decaf (on a late order) | Amount filled in and warning 'already on the way … late' | as expected | 1/1 | ✔ |
 | TC-78 | FR-31 | UC | System | Prices page | Margin per item and the 35 % target shown | as expected | 1/1 | ✔ |
+| TC-79 | FR-12, FR-25 | EP | System | Post supplier order without supplier; return without item | Message on the page, no error 500 | as expected | 1/1 | ✔ |
 | TC-80 | FR-34 | BVA | Integration | Order Ready on 20.11; check 23.11 and 24.11 | Not flagged after 3 days, flagged after 4 | as expected | 3/3 | ✔ |
 | TC-81 | FR-34, FR-22 | ST | Integration | Late pickup order is picked up / cancelled | No longer flagged | as expected | 2/2 | ✔ |
 | TC-82 | FR-34, FR-05 | UC | System | Today page with an order Ready for 4 days | Alert 'not picked up' with link to the order | as expected | 1/1 | ✔ |
@@ -198,8 +199,8 @@ many of them passed. *Actual result* is taken from the last run (`docs/test_resu
 | seed.py | demo data | 81 | 0 | 100 % |
 | shop.py | service | 16 | 0 | 100 % |
 | stock.py | service | 83 | 2 | 98 % |
-| web.py | presentation | 427 | 78 | 82 % |
-| **Total** | | 1258 | 93 | **93 %** |
+| web.py | presentation | 434 | 73 | 83 % |
+| **Total** | | 1265 | 88 | **93 %** |
 
 Service layer only: **98 %** (NFR-06 asks for at least 85 %). The HTML report is in `htmlcov/index.html` after running `run_tests.ps1`.
 <!-- /AUTO:coverage -->

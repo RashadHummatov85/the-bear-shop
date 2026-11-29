@@ -1,3 +1,4 @@
+import os
 from datetime import date, datetime, timedelta
 from functools import wraps
 from pathlib import Path
@@ -16,7 +17,8 @@ from .shop import Shop
 
 def create_app(db_path=None, clock=None, seed_demo=True):
     app = Flask(__name__)
-    app.config["SECRET_KEY"] = "the-bear-local-dev-key"
+    # set THEBEAR_SECRET outside of local demos; the default is only for running on one laptop
+    app.config["SECRET_KEY"] = os.environ.get("THEBEAR_SECRET", "the-bear-local-dev-key")
 
     if db_path is None:
         folder = Path(__file__).resolve().parents[2] / "instance"
@@ -369,8 +371,11 @@ def register_routes(app):
     @login_needed
     def order_return(order_id):
         f = request.form
+        line_id = f.get("line_id", type=int)
         try:
-            refund = shop.orders.return_item(order_id, int(f.get("line_id")), f.get("qty"), f.get("reason"),
+            if line_id is None:
+                raise ShopError("Choose the item that came back.")
+            refund = shop.orders.return_item(order_id, line_id, f.get("qty"), f.get("reason"),
                                              f.get("condition") == "shelf", g.user["id"])
             flash("Return saved. Give back %s to the customer." % euro(refund), "ok")
         except ShopError as e:
@@ -402,8 +407,11 @@ def register_routes(app):
     @owner_only
     def restock_send():
         f = request.form
-        sid = int(f.get("supplier_id"))
-        items = [(int(k[4:]), v) for k, v in f.items() if k.startswith("qty_")]
+        sid = f.get("supplier_id", type=int)
+        if sid is None:
+            flash("Choose a supplier first.", "error")
+            return redirect(url_for("restock"))
+        items = [(int(k[4:]), v) for k, v in f.items() if k.startswith("qty_") and k[4:].isdigit()]
         try:
             po_id = shop.purchasing.send(sid, items, g.user["id"], f.get("note"))
             flash("Order #%d sent to %s." % (po_id, shop.purchasing.suppliers.get(sid)["name"]), "ok")

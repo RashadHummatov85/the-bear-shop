@@ -24,7 +24,7 @@ diagram, ERD = logical ERD.
 | FR-09 | M | UC-11 | SD-08 | CatalogService.add_product | catalog.py | TC-55 | ✔ |
 | FR-10 | C | UC-02 | – | StockService.levels | stock.py | TC-47 | ✔ |
 | FR-11 | M | UC-07 | SD-02, DCD (Strategy) | PurchaseService.shopping_list, MinTargetRule | purchasing.py, stock.py | TC-02, TC-30, TC-32, TC-33 | ✔ |
-| FR-12 | M | UC-07 | SD-02, SM supplier order | PurchaseService.send | purchasing.py | TC-31, TC-32, TC-35, TC-66 | ✔ |
+| FR-12 | M | UC-07 | SD-02, SM supplier order | PurchaseService.send | purchasing.py | TC-31, TC-32, TC-35, TC-66, TC-79 | ✔ |
 | FR-13 | M | UC-08 | SD-06, SM supplier order | PurchaseService.receive | purchasing.py | TC-36, TC-38, TC-66, TC-71 | ✔ |
 | FR-14 | S | UC-08 | SD-06, ERD | PurchaseService.receive | purchasing.py | TC-37, TC-38 | ✔ |
 | FR-15 | S | UC-08 | SM supplier order | PurchaseService.is_late, late_items | purchasing.py | TC-34, TC-40, TC-77 | ✔ |
@@ -37,7 +37,7 @@ diagram, ERD = logical ERD.
 | FR-22 | M | UC-05 | SD-05, SM customer order | OrderService._take_from_shelf | orders.py | TC-17, TC-18, TC-64, TC-81 | ✔ |
 | FR-23 | S | UC-04 | SM customer order | OrderService.add_item, remove_item | orders.py | TC-20 | ✔ |
 | FR-24 | S | UC-05 | ERD (order_events) | OrderRepo.events | repos.py | TC-72 | ✔ |
-| FR-25 | M | UC-06 | SD-05 | OrderService.return_item | orders.py | TC-22, TC-25, TC-26, TC-27, TC-28 | ✔ |
+| FR-25 | M | UC-06 | SD-05 | OrderService.return_item | orders.py | TC-22, TC-25, TC-26, TC-27, TC-28, TC-79 | ✔ |
 | FR-26 | M | UC-06 | SD-05 | OrderService.return_item | orders.py | TC-22, TC-23 | ✔ |
 | FR-27 | S | UC-06 | SM customer order | OrderService.return_item | orders.py | TC-24 | ✔ |
 | FR-28 | M | UC-10 | SD-07, ERD (prices) | PriceService.change, PriceRepo | prices.py | TC-49, TC-50, TC-52, TC-67 | ✔ |

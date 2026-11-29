@@ -86,6 +86,7 @@ CASES = {
     "TC-76": ("Customers table columns", "Only id, name, phone"),
     "TC-77": ("Owner opens 'Order more' for decaf (on a late order)", "Amount filled in and warning 'already on the way … late'"),
     "TC-78": ("Prices page", "Margin per item and the 35 % target shown"),
+    "TC-79": ("Post supplier order without supplier; return without item", "Message on the page, no error 500"),
     "TC-80": ("Order Ready on 20.11; check 23.11 and 24.11", "Not flagged after 3 days, flagged after 4"),
     "TC-81": ("Late pickup order is picked up / cancelled", "No longer flagged"),
     "TC-82": ("Today page with an order Ready for 4 days", "Alert 'not picked up' with link to the order"),
