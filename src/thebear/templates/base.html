@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+{% block body %}
 {% if user %}
 {% set page = request.endpoint %}
 <header class="topbar">
@@ -33,7 +34,6 @@
 </header>
 {% endif %}
 
-{% block body %}
 <main class="page">
   {% block content %}{% endblock %}
 </main>
