@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile, badge with context %}
+{% block title %}Order #{{ order.id }}{% endblock %}
+{% set words = {'New': 'New', 'Confirmed': 'Confirmed', 'Ready': 'Ready for pickup', 'Completed': 'Picked up', 'Cancelled': 'Cancelled', 'Returned': 'Returned'} %}
+{% block content %}
+<a class="link" href="{{ url_for('orders') }}">← Customer orders</a>
+<div class="head" style="margin-top:10px">
+  <div>
+    <div class="eyebrow">Customer order #{{ order.id }} · made {{ order.created_at|day }} {{ order.created_at|time }}</div>
+    <h1>{{ order.customer_name }}</h1>
+    <p>{{ badge('Picked up' if order.status == 'Completed' else order.status) }} &nbsp;
+      {% if order.customer_phone %}{{ order.customer_phone }} · {% endif %}
+      {% if order.pickup_date %}pickup {{ order.pickup_date|day }}{% else %}no pickup day set{% endif %}
+      {% if order.note %} · “{{ order.note }}”{% endif %}</p>
+  </div>
+  <div class="big-money num">{{ order.total|euro }}</div>
+</div>
+
+{% if order.status not in ('Cancelled',) %}
+{% set flow = ['New', 'Confirmed', 'Ready', 'Completed'] %}
+{% set at = flow.index(order.status) if order.status in flow else 4 %}
+<div class="card" style="padding: 6px 18px; margin-bottom: 16px">
+  <div class="steps">
+    {% for s in flow %}<span class="{{ 'done' if loop.index0 < at else ('now' if loop.index0 == at else '') }}">{{ loop.index }}. {{ words[s] }}</span>{% endfor %}
+    {% if order.status == 'Returned' %}<span class="now">Returned</span>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid main-side">
+  <div>
+    <div class="card flush">
+      <div class="card-head"><h2>Items</h2><small>prices fixed when the item was added</small></div>
+      <table>
+        <tr><th>Item</th><th class="r">Amount</th><th class="r">Price</th><th class="r">Line total</th>
+          {% if order.status in ('Completed', 'Returned') %}<th class="r">Returned</th>{% endif %}
+          {% if order.status == 'New' %}<th></th>{% endif %}</tr>
+        {% for l in lines %}
+        <tr>
+          <td><div class="item">{{ tile(l.category) }}<b>{{ l.product_name }}</b></div></td>
+          <td class="r num">{{ l.qty }} {{ l.unit }}</td>
+          <td class="r num">{{ l.unit_price_cents|euro }}</td>
+          <td class="r num"><b>{{ l.total|euro }}</b></td>
+          {% if order.status in ('Completed', 'Returned') %}<td class="r num">{{ l.returned or '–' }}</td>{% endif %}
+          {% if order.status == 'New' %}
+          <td class="r"><form method="post" action="{{ url_for('order_remove_item', order_id=order.id, line_id=l.id) }}"><button class="btn btn-grey btn-small" title="Remove">✕</button></form></td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+        {% if order.refunded %}
+        <tr><td colspan="3" class="r muted">Refunded</td><td class="r num" style="color:var(--red)"><b>−{{ order.refunded|euro }}</b></td><td colspan="2"></td></tr>
+        {% endif %}
+      </table>
+      {% if order.status == 'New' %}
+      <form method="post" action="{{ url_for('order_add_item', order_id=order.id) }}" class="row" style="padding: 14px 18px; border-top: 1px solid var(--line); align-items: flex-end">
+        <div style="flex: 3"><label>Add item</label>
+          <select name="product_id">{% for p in products %}<option value="{{ p.id }}">{{ p.name }} – {{ p.sell_cents|euro }} ({{ p.available }} free)</option>{% endfor %}</select></div>
+        <div><label>Amount</label><input name="qty" type="number" min="1" value="1"></div>
+        <div><button class="btn btn-grey" style="width:100%">{{ icon('plus') }} Add</button></div>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if returns %}
+    <div class="card flush">
+      <div class="card-head"><h2>Returns</h2></div>
+      <table>
+        <tr><th>When</th><th>Item</th><th class="r">Amount</th><th>Why</th><th>Went</th><th class="r">Refund</th></tr>
+        {% for r in returns %}
+        <tr><td>{{ r.at|day }}</td><td>{{ r.product_name }}</td><td class="r num">{{ r.qty }}</td><td>{{ r.reason }}</td>
+          <td>{{ 'Back on shelf' if r.back_to_shelf else 'Thrown away (damaged)' }}</td><td class="r num">{{ r.refund_cents|euro }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% endif %}
+
+    {% if order.can_return %}
+    <form class="card" method="post" action="{{ url_for('order_return', order_id=order.id) }}">
+      <h2>Customer brings something back</h2>
+      <p class="muted" style="margin:4px 0 14px;font-size:13px">Possible within {{ RETURN_DAYS }} days after pickup. The refund is the price paid.</p>
+      <div class="row">
+        <div class="field" style="flex:2"><label>Item</label>
+          <select name="line_id">{% for l in lines if l.left_to_return > 0 %}<option value="{{ l.id }}">{{ l.product_name }} ({{ l.left_to_return }} can be returned)</option>{% endfor %}</select></div>
+        <div class="field"><label>Amount</label><input name="qty" type="number" min="1" value="1"></div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:2"><label>Why</label><input name="reason" placeholder="e.g. wrong item, broken lid" required></div>
+        <div class="field"><label>Condition</label>
+          <select name="condition"><option value="shelf">Fine – back on shelf</option><option value="damaged">Damaged – throw away</option></select></div>
+      </div>
+      <button class="btn btn-line">Save return</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <aside class="side">
+    {% if order.next %}
+    <div class="card">
+      <h3>Next step</h3>
+      {% for s in order.next if s != 'Cancelled' %}
+      <form method="post" action="{{ url_for('order_move', order_id=order.id) }}" style="margin-top:12px">
+        <input type="hidden" name="to" value="{{ s }}">
+        <button class="btn btn-red btn-big">{{ icon('check') }} {{ ACTIONS[s] }}</button>
+      </form>
+      {% endfor %}
+      <p class="muted" style="font-size:12px;margin:10px 0 0">
+        {% if order.status == 'New' %}Confirming checks that enough is free to sell and keeps it aside.
+        {% elif order.status == 'Confirmed' %}Pack the items, then mark the order as ready.
+        {% elif order.status == 'Ready' %}When the customer pays and takes it, stock goes down.{% endif %}</p>
+      {% if 'Cancelled' in order.next %}
+      <form method="post" action="{{ url_for('order_move', order_id=order.id) }}" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:14px"
+            onsubmit="return confirm('Cancel this order? Items kept aside go back to free stock.')">
+        <input type="hidden" name="to" value="Cancelled">
+        <input name="note" placeholder="Why cancelled (optional)" style="margin-bottom:8px">
+        <button class="btn btn-grey" style="width:100%">Cancel order</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h3>History</h3>
+      <ul class="timeline" style="margin-top:14px">
+        {% for e in events %}
+        <li><b>{{ words[e.to_status] }}</b> <span class="muted">· {{ e.at|day }} {{ e.at|time }}{% if e.user_name %} · {{ e.user_name }}{% endif %}</span>
+          {% if e.note %}<br><small class="muted">{{ e.note }}</small>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

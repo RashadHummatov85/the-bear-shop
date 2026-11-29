@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, badge with context %}
+{% block title %}Customer orders{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Customer orders</h1>
+    <p>New → Confirmed (items kept aside) → Ready for pickup → Picked up. Returns within 14 days.</p>
+  </div>
+  <div class="tools">
+    <div class="chips">
+      <a class="chip {{ 'on' if not status }}" href="{{ url_for('orders') }}">All</a>
+      {% for s in ['New', 'Confirmed', 'Ready', 'Completed', 'Returned', 'Cancelled'] %}
+      <a class="chip {{ 'on' if status == s }}" href="{{ url_for('orders', status=s) }}">{{ 'Picked up' if s == 'Completed' else s }}<span class="n">{{ counts.get(s, 0) }}</span></a>
+      {% endfor %}
+    </div>
+    <a class="btn btn-red" href="{{ url_for('order_new') }}">{{ icon('plus') }} New order</a>
+  </div>
+</div>
+
+<div class="card flush">
+  <table>
+    <tr><th>Order</th><th>Customer</th><th>Made</th><th>Pickup</th><th class="r">Items</th><th class="r">Total</th><th>Status</th></tr>
+    {% for o in orders %}
+    <tr class="click" onclick="location='{{ url_for('order', order_id=o.id) }}'">
+      <td><b>#{{ o.id }}</b></td>
+      <td>{{ o.customer_name }}</td>
+      <td>{{ o.created_at|day }} <small>{{ o.created_at|time }}</small></td>
+      <td>{{ o.pickup_date|day if o.pickup_date else '–' }}</td>
+      <td class="r num">{{ o.line_count }}</td>
+      <td class="r num"><b>{{ o.total|euro }}</b></td>
+      <td>{{ badge('Picked up' if o.status == 'Completed' else o.status) }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="empty">No orders here.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
