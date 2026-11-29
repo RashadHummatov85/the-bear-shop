@@ -6,6 +6,7 @@ from .repos import CustomerRepo, MovementRepo, OrderRepo, ProductRepo
 from .stock import StockService, _whole_number
 
 RETURN_DAYS = 14
+PICKUP_DAYS = 3     # CR-01: after this many days a Ready order counts as not picked up
 
 # which status can follow which (the order lifecycle)
 NEXT = {
@@ -182,7 +183,26 @@ class OrderService:
         return order, lines, self.orders.events(order_id), returns
 
     def list(self, status=None):
-        return self.orders.all(status)
+        late = {o["id"] for o in self.not_picked_up()}
+        rows = []
+        for r in self.orders.all(status):
+            item = dict(r)
+            item["not_picked_up"] = item["id"] in late
+            rows.append(item)
+        return rows
+
+    def not_picked_up(self, days=PICKUP_DAYS):
+        """Ready orders that are waiting longer than `days` (CR-01).
+        The shop calls the customer or cancels the order to free the units."""
+        late = []
+        for r in self.orders.all("Ready"):
+            ready_at = datetime.fromisoformat(self.orders.step_at(r["id"], "Ready"))
+            waiting = self.clock.now() - ready_at
+            if waiting > timedelta(days=days):
+                item = dict(r)
+                item["days_waiting"] = waiting.days
+                late.append(item)
+        return late
 
     def open_count(self):
         counts = self.orders.count_by_status()

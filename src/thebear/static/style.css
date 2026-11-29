@@ -110,7 +110,7 @@ small, .muted { color: var(--muted); }
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badge.ok, .badge.completed, .badge.picked-up, .badge.received { background: var(--green-soft); color: var(--green); }
 .badge.low, .badge.ready, .badge.partly-received { background: var(--brass-soft); color: #9A5B00; }
-.badge.out, .badge.late { background: var(--red-soft); color: var(--red); }
+.badge.out, .badge.late, .badge.not-picked-up { background: var(--red-soft); color: var(--red); }
 .badge.new, .badge.sent { background: #EEF0F4; color: #3D4A5C; }
 .badge.confirmed { background: #E9F0FB; color: #2456A6; }
 .badge.cancelled, .badge.closed, .badge.returned { background: #EFECE8; color: var(--steel); }
