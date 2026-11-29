@@ -135,7 +135,26 @@ td.r, th.r { text-align: right; }
 .tile.tea { background: #E8F3EA; color: #2F7D46; }
 .tile.coffee { background: #F1E8E1; color: #6B4226; }
 .tile.pantry { background: #FBE9E7; color: var(--red); }
+.tile.photo { object-fit: cover; display: block; background: #EFEBE6; width: 40px; height: 40px; }
 .tile.big { width: 120px; height: 120px; border-radius: 14px; }
+.tile.photo.big { width: 132px; height: 132px; box-shadow: 0 6px 18px rgba(22,20,18,.12); }
+
+/* shelf cards with a photo and a dark fade, like the Parcount area card */
+.shelf-card { position: relative; border-radius: var(--radius); overflow: hidden; min-height: 132px; padding: 14px 16px;
+  background: var(--iron) center / cover no-repeat; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; }
+.shelf-card .tag { position: absolute; top: 12px; left: 14px; background: var(--brass); color: var(--iron); font-size: 10px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; border-radius: 4px; }
+.shelf-card .tag.red { background: var(--red); color: #fff; }
+.shelf-card h3 { font-size: 22px; }
+.shelf-card small { color: #E8E3DD; font-size: 12px; }
+.shelf-card:hover { filter: brightness(1.06); }
+.shelf-card.small { min-height: 92px; }
+.thumbs { display: flex; align-items: center; margin-top: 8px; }
+.thumbs img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; border: 2px solid #fff; margin-right: -7px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.thumbs span { margin-left: 13px; font-size: 12px; color: var(--muted); }
+.ticket .line .who-item { display: flex; align-items: center; gap: 8px; }
+.ticket .line img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
+.areas a.photo-area { padding: 0; overflow: hidden; border: 0; margin-bottom: 10px; }
 .tile.big svg { width: 60px; height: 60px; }
 
 /* level bar: stock against minimum and target */
@@ -290,7 +309,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brass); bor
 
 /* login */
 .login-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
-.login-left { background: var(--red); color: #fff; padding: 60px; display: flex; flex-direction: column; justify-content: space-between; }
+.login-left { background: linear-gradient(180deg, rgba(180,35,24,.78), rgba(145,32,24,.94)), url('img/login.jpg') center / cover var(--red); color: #fff; padding: 60px; display: flex; flex-direction: column; justify-content: space-between; }
 .login-left h1 { font-size: 64px; line-height: .95; max-width: 520px; }
 .login-left p { max-width: 460px; opacity: .9; font-size: 15px; }
 .login-right { display: grid; place-items: center; padding: 40px; }

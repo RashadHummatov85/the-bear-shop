@@ -37,7 +37,7 @@
           {% if order.status == 'New' %}<th></th>{% endif %}</tr>
         {% for l in lines %}
         <tr>
-          <td><div class="item">{{ tile(l.category) }}<b>{{ l.product_name }}</b></div></td>
+          <td><div class="item">{{ tile(l.category, sku=l.sku) }}<b>{{ l.product_name }}</b></div></td>
           <td class="r num">{{ l.qty }} {{ l.unit }}</td>
           <td class="r num">{{ l.unit_price_cents|euro }}</td>
           <td class="r num"><b>{{ l.total|euro }}</b></td>

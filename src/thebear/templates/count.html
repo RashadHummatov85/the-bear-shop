@@ -17,6 +17,11 @@
 
 <div class="grid three">
   <aside>
+    <div class="shelf-card" style="margin-bottom: 14px; min-height: 150px;{% if shelf(cat) %} background-image: linear-gradient(180deg, rgba(22,20,18,.05) 30%, rgba(22,20,18,.85)), url('{{ shelf(cat) }}'){% endif %}">
+      <span class="tag">Now counting</span>
+      <h3>{{ cat }} shelf</h3>
+      <small>{{ items|length }} items</small>
+    </div>
     <div class="eyebrow">Shelves</div>
     <ul class="areas">
       {% for a in areas %}
@@ -31,7 +36,7 @@
   <section>
     <div class="card">
       <div class="hero-item">
-        {{ tile(current.category, big=True) }}
+        {{ tile(current.category, big=True, sku=current.sku) }}
         <div>
           <div class="eyebrow">Item {{ items.index(current) + 1 }} of {{ items|length }} · {{ cat }} shelf</div>
           <h1>{{ current.name }}</h1>
@@ -71,7 +76,7 @@
     <div class="card-head"><h3>{{ cat }} shelf</h3><small>{{ items|length }} items</small></div>
     {% for i in items %}
     <a href="{{ url_for('count', cat=cat, item=i.id) }}" class="{{ 'now' if i.id == current.id }}">
-      {{ tile(i.category) }}
+      {{ tile(i.category, sku=i.sku) }}
       <span>{{ i.name }}<small class="muted">{% if i.id == current.id %}counting now{% elif i.id in done %}counted ✓{% else %}min {{ i.min_level }}{% endif %}</small></span>
       <span class="val num">{{ i.on_hand }}</span>
     </a>

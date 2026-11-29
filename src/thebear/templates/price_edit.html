@@ -6,7 +6,7 @@
 <a class="link" href="{{ url_for('prices') }}">← Prices</a>
 <div class="head" style="margin-top:10px">
   <div class="hero-item">
-    {{ tile(item.category, big=True) }}
+    {{ tile(item.category, big=True, sku=item.sku) }}
     <div>
       <div class="eyebrow">{{ item.category }} · {{ item.sku }} · {{ item.supplier_name }}</div>
       <h1>{{ item.name }}</h1>

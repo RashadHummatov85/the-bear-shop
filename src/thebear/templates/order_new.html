@@ -20,7 +20,7 @@
       <tr><th>Item</th><th class="r">Free to sell</th><th class="r">Price</th><th class="r">Amount</th></tr>
       {% for i in items %}
       <tr data-name="{{ i.name|lower }}" data-cat="{{ i.category }}">
-        <td><div class="item">{{ tile(i.category) }}<div><b>{{ i.name }}</b><small>{{ i.sku }}</small></div></div></td>
+        <td><div class="item">{{ tile(i.category, sku=i.sku) }}<div><b>{{ i.name }}</b><small>{{ i.sku }}</small></div></div></td>
         <td class="r num">{% if i.status == 'out' %}{{ badge('out') }}{% else %}{{ i.available }} {{ i.unit }}{% endif %}</td>
         <td class="r num">{{ i.sell_cents|euro }}</td>
         <td class="r">{{ stepper('qty_%d'|format(i.id), f.get('qty_%d'|format(i.id)) or 0) }}</td>

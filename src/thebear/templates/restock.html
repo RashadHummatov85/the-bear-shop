@@ -21,6 +21,7 @@
     <a class="ticket pick {{ 'on' if supplier and s.id == supplier.id }}" href="{{ url_for('restock', supplier=s.id) }}" style="display:block;margin-bottom:10px">
       <div class="split"><h3>{{ s.name }}</h3>{% if t %}<span class="sum num">{{ t.total|euro }}</span>{% else %}<span class="badge ok">All fine</span>{% endif %}</div>
       <div class="meta">delivers in {{ s.lead_days }} day{{ 's' if s.lead_days != 1 }}{% if t %} · {{ t.lines|length }} low item{{ 's' if t.lines|length != 1 }}{% endif %}</div>
+      {% if t %}<div class="thumbs">{% for l in t.lines %}{% if photo(l.sku) %}<img src="{{ photo(l.sku) }}" alt="">{% endif %}{% endfor %}<span>to order</span></div>{% endif %}
     </a>
     {% endfor %}
   </aside>
@@ -35,7 +36,7 @@
       <tr><th>Item</th><th class="r">Free / target</th><th class="r">On the way</th><th class="r">Buying price</th><th class="r">Order</th><th class="r">Line total</th></tr>
       {% for i in items %}
       <tr class="{{ 'hot' if i.status == 'out' }}">
-        <td><div class="item">{{ tile(i.category) }}<div><b>{{ i.name }}</b><small>{{ badge(i.status) }}</small></div></div></td>
+        <td><div class="item">{{ tile(i.category, sku=i.sku) }}<div><b>{{ i.name }}</b><small>{{ badge(i.status) }}</small></div></div></td>
         <td class="r num">{{ i.available }} / {{ i.target_level }}</td>
         <td class="r num">{{ i.on_order or '–' }}</td>
         <td class="r num">{{ i.cost_cents|euro }}<small style="display:block;color:{{ 'var(--red)' if i.cost_change > 0 else 'var(--green)' }}">{% if i.cost_change %}{{ '+' if i.cost_change > 0 }}{{ i.cost_change|euro }} in 2 weeks{% endif %}</small></td>

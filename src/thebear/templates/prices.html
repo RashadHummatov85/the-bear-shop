@@ -19,7 +19,7 @@
       <tr><th>Item</th><th class="r">Selling</th><th class="r">Buying</th><th class="r">Margin</th><th></th></tr>
       {% for i in items %}
       <tr class="click" onclick="location='{{ url_for('price_edit', product_id=i.id) }}'">
-        <td><div class="item">{{ tile(i.category) }}<div><b>{{ i.name }}</b><small>{{ i.sku }}</small></div></div></td>
+        <td><div class="item">{{ tile(i.category, sku=i.sku) }}<div><b>{{ i.name }}</b><small>{{ i.sku }}</small></div></div></td>
         <td class="r num"><b>{{ i.sell_cents|euro }}</b></td>
         <td class="r num">{{ i.cost_cents|euro }}</td>
         <td class="r num" style="color: {{ 'var(--red)' if i.margin < TARGET_MARGIN else 'inherit' }}"><b>{{ i.margin }}%</b></td>

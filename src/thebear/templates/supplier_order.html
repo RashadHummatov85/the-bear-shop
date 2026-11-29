@@ -21,7 +21,7 @@
         {% if open %}<th class="r">Good now</th><th class="r">Damaged</th>{% endif %}</tr>
       {% for l in lines %}
       <tr>
-        <td><div class="item">{{ tile(l.category) }}<b>{{ l.product_name }}</b></div></td>
+        <td><div class="item">{{ tile(l.category, sku=l.sku) }}<b>{{ l.product_name }}</b></div></td>
         <td class="r num">{{ l.qty_ordered }}</td>
         <td class="r num">{{ l.qty_received }}</td>
         <td class="r num">{{ l.qty_rejected or '–' }}</td>

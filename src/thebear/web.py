@@ -56,6 +56,21 @@ def register_filters(app):
             return "Tomorrow"
         return d.strftime("%a %d %b")
 
+    # item photos live in static/img/items/<SKU>.jpg, shelf photos in static/img/shelves/<Category>.jpg
+    img = Path(app.static_folder) / "img"
+
+    @app.template_global()
+    def photo(sku):
+        if sku and (img / "items" / (sku + ".jpg")).exists():
+            return url_for("static", filename="img/items/%s.jpg" % sku)
+        return None
+
+    @app.template_global()
+    def shelf(category):
+        if category and (img / "shelves" / (category + ".jpg")).exists():
+            return url_for("static", filename="img/shelves/%s.jpg" % category)
+        return None
+
     @app.template_filter("time")
     def time_filter(value):
         return str(value)[11:16] if value and len(str(value)) > 11 else ""
@@ -165,7 +180,14 @@ def register_routes(app):
                 when = ("Starts " if ch["is_future"] else "Changed ") + day_text(app, ch["valid_from"])
                 alerts.append(("price", "%s buying price %s" % (ch["product_name"], euro(ch["old_cost"]) + " → " + euro(ch["cost_cents"])),
                                when, url_for("price_edit", product_id=ch["product_id"])))
-        return render_template("today.html", low=low, open_orders=open_orders, counts=counts,
+        shelves = []
+        everything = shop.stock.levels()
+        for cat in shop.stock.products.categories():
+            items = [i for i in everything if i["category"] == cat]
+            shelves.append({"name": cat, "count": len(items),
+                            "low": sum(1 for i in items if i["status"] != "ok"),
+                            "units": sum(i["on_hand"] for i in items)})
+        return render_template("today.html", low=low, open_orders=open_orders, counts=counts, shelves=shelves,
                                waiting=waiting, tickets=tickets, ready=ready, alerts=alerts,
                                stock_value=shop.stock.stock_value(), sales=shop.orders.sales_last_days(),
                                ticket=tickets[0] if tickets else None)

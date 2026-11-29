@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import icon, tile, badge, level with context %}
+{% from "macros.html" import icon, tile, badge, level, shelf_photo with context %}
 {% block title %}Today{% endblock %}
 {% block content %}
 <div class="head">
@@ -36,6 +36,16 @@
   </div>
 </div>
 
+<div class="grid cols-4" style="margin-bottom: 16px">
+  {% for s in shelves %}
+  <a class="shelf-card" href="{{ url_for('stock', cat=s.name) }}"{{ shelf_photo(s.name) }}>
+    {% if s.low %}<span class="tag red">{{ s.low }} low</span>{% else %}<span class="tag">All fine</span>{% endif %}
+    <h3>{{ s.name }} shelf</h3>
+    <small>{{ s.count }} items · {{ s.units }} units on the shelf</small>
+  </a>
+  {% endfor %}
+</div>
+
 <div class="grid main-side">
   <div>
     <div class="card flush">
@@ -48,7 +58,7 @@
         <tr><th>Item</th><th class="r">Free to sell</th><th class="r">Min</th><th>Level vs minimum</th><th>Status</th><th class="r">On the way</th><th class="r">To buy</th></tr>
         {% for i in low %}
         <tr class="click {{ 'hot' if i.status == 'out' }}" onclick="location='{{ url_for('product', product_id=i.id) }}'">
-          <td><div class="item">{{ tile(i.category) }}<div><b>{{ i.name }}</b><small>{{ i.supplier_name }}</small></div></div></td>
+          <td><div class="item">{{ tile(i.category, sku=i.sku) }}<div><b>{{ i.name }}</b><small>{{ i.supplier_name }}</small></div></div></td>
           <td class="r num"><b>{{ i.available }}</b> {{ i.unit }}</td>
           <td class="r num muted">{{ i.min_level }}</td>
           <td>{{ level(i) }}</td>
@@ -104,7 +114,7 @@
       </div>
       <div class="lines">
         {% for l in ticket.lines %}
-        <div class="line"><span>{{ l.to_buy }} × {{ l.name }}</span><span class="num">{{ l.line_total|euro }}</span></div>
+        <div class="line"><span class="who-item">{% if photo(l.sku) %}<img src="{{ photo(l.sku) }}" alt="">{% endif %}{{ l.to_buy }} × {{ l.name }}</span><span class="num">{{ l.line_total|euro }}</span></div>
         {% endfor %}
       </div>
       <div class="total"><span class="muted">Estimated total</span><b>{{ ticket.total|euro }}</b></div>

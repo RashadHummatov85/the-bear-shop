@@ -34,8 +34,18 @@
 </svg>
 {%- endmacro %}
 
-{% macro tile(category, big=False) -%}
+{% macro tile(category, big=False, sku=None) -%}
+{% set src = photo(sku) %}
+{%- if src -%}
+<img class="tile photo{{ ' big' if big }}" src="{{ src }}" alt="" loading="lazy">
+{%- else -%}
 <span class="tile {{ category|css }}{{ ' big' if big }}">{{ icon(category) }}</span>
+{%- endif %}
+{%- endmacro %}
+
+{% macro shelf_photo(category) -%}
+{%- set src = shelf(category) -%}
+{%- if src %} style="background-image: linear-gradient(180deg, rgba(22,20,18,.05) 30%, rgba(22,20,18,.85)), url('{{ src }}')"{% endif -%}
 {%- endmacro %}
 
 {% macro badge(status) -%}
