@@ -1,0 +1,94 @@
+@startuml domain_model
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class User {
+  name
+  email
+  role (owner / assistant)
+}
+class Supplier {
+  name
+  contact
+  delivery days
+}
+class Item {
+  code
+  name
+  category
+  unit
+  in stock
+  minimum
+  target
+}
+class Price {
+  selling price
+  buying price
+  valid from
+}
+class StockChange {
+  amount
+  reason
+  time
+}
+class Customer {
+  name
+  phone
+}
+class CustomerOrder {
+  status
+  made at
+  pickup day
+}
+class OrderLine {
+  amount
+  price paid
+}
+class OrderStep {
+  from status
+  to status
+  time
+}
+class Return {
+  amount
+  reason
+  back on shelf?
+  refund
+}
+class SupplierOrder {
+  status
+  sent at
+  expected day
+}
+class SupplierOrderLine {
+  amount ordered
+  amount received
+  amount damaged
+  buying price
+}
+class Delivery {
+  received at
+}
+class DeliveryLine {
+  good
+  damaged
+}
+
+Supplier "1" -- "*" Item : supplies >
+Item "1" -- "1..*" Price : priced by >
+Item "1" -- "*" StockChange : history >
+Customer "1" -- "*" CustomerOrder : places >
+CustomerOrder "1" *-- "1..*" OrderLine
+OrderLine "*" -- "1" Item
+CustomerOrder "1" *-- "1..*" OrderStep
+OrderLine "1" -- "*" Return : comes back as >
+Supplier "1" -- "*" SupplierOrder : receives >
+SupplierOrder "1" *-- "1..*" SupplierOrderLine
+SupplierOrderLine "*" -- "1" Item
+SupplierOrder "1" -- "*" Delivery : arrives in >
+Delivery "1" *-- "1..*" DeliveryLine
+DeliveryLine "*" -- "1" SupplierOrderLine
+User "1" -- "*" StockChange : made by <
+User "1" -- "*" CustomerOrder : entered by <
+@enduml

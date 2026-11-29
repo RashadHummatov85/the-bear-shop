@@ -1,0 +1,34 @@
+@startuml use_cases
+left to right direction
+actor "Shop assistant" as A
+actor "Owner" as O
+O -|> A
+
+rectangle "THE BEAR system" {
+  usecase "UC-01 Log in" as UC01
+  usecase "UC-02 View stock and alerts" as UC02
+  usecase "UC-03 Count stock" as UC03
+  usecase "UC-04 Create customer order" as UC04
+  usecase "UC-05 Move customer order\n(confirm, ready, pickup, cancel)" as UC05
+  usecase "UC-06 Register return" as UC06
+  usecase "UC-07 Send supplier order" as UC07
+  usecase "UC-08 Receive delivery" as UC08
+  usecase "UC-09 Close or cancel\nsupplier order" as UC09
+  usecase "UC-10 Change price" as UC10
+  usecase "UC-11 Manage items\nand suppliers" as UC11
+}
+
+A --> UC01
+A --> UC02
+A --> UC03
+A --> UC04
+A --> UC05
+A --> UC06
+A --> UC08
+O --> UC07
+O --> UC09
+O --> UC10
+O --> UC11
+
+UC07 ..> UC02 : <<include>>\n(shopping list)
+@enduml

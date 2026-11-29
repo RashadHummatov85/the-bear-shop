@@ -1,0 +1,40 @@
+@startuml seq_02_shopping_list_send
+title SD-02 See low items and send a supplier order (UC-02, UC-07, FR-04, FR-05, FR-11, FR-12)
+actor Owner
+participant "web.py" as W
+participant "PurchaseService" as P
+participant "StockService" as S
+participant "MinTargetRule" as R
+participant "PriceService" as PR
+participant "PurchaseRepo" as PO
+database SQLite as DB
+
+Owner -> W : GET / (Today)
+W -> S : low_items()
+S -> R : status(available, min) for each item
+W -> P : shopping_list()
+P -> S : levels()
+loop each item
+  P -> R : to_buy(available, on_order, min, target)
+end
+P --> W : tickets grouped by supplier
+W --> Owner : Today with Running low, alerts, supplier ticket
+
+Owner -> W : GET /restock?supplier=4
+W -> P : supplier_items(4)
+W --> Owner : order builder with amounts filled in
+Owner -> W : POST /restock/send (amounts, note)
+W -> P : send(4, items, user)
+P -> P : check items belong to supplier, amounts ≥ 0
+alt no amount or wrong supplier
+  P --> W : ShopError
+  W --> Owner : message, nothing saved
+else ok
+  P -> PR : current(product) – copy buying price
+  P -> PO : add(order, expected = today + lead days)
+  P -> PO : add_line(...) for each item
+  PO -> DB : INSERT (one transaction)
+  P --> W : po_id
+  W --> Owner : supplier order page "Sent"
+end
+@enduml

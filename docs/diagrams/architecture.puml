@@ -1,0 +1,40 @@
+@startuml architecture
+skinparam componentStyle rectangle
+actor "Owner / assistant\n(browser)" as U
+
+package "Presentation layer" {
+  [Jinja templates + style.css] as T
+  [web.py – Flask routes,\nlogin and role checks] as W
+}
+package "Service layer (business rules)" {
+  [Shop facade] as F
+  [StockService\n+ ReorderRule] as S
+  [OrderService] as O
+  [PurchaseService] as P
+  [PriceService] as PR
+  [CatalogService / AuthService] as C
+  [Clock] as CL
+}
+package "Data layer" {
+  [repos.py – repositories\n(all SQL)] as R
+  database "SQLite\nthebear.db" as DB
+}
+
+U --> W : HTTP
+W --> T : render
+W --> F
+F --> S
+F --> O
+F --> P
+F --> PR
+F --> C
+S --> CL
+O --> CL
+P --> CL
+S --> R
+O --> R
+P --> R
+PR --> R
+C --> R
+R --> DB : SQL, one transaction\nper action
+@enduml

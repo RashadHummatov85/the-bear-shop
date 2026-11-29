@@ -1,0 +1,16 @@
+@startuml state_supplier_order
+hide empty description
+[*] --> Sent : send [≥1 amount, items of this supplier]\n/ expected = today + delivery days (FR-12)
+Sent --> PartlyReceived : delivery [not all arrived]\n/ add good units to stock (FR-13, FR-14)
+Sent --> Received : delivery [all arrived] (FR-13)
+Sent --> Cancelled : cancel [nothing arrived] (FR-16)
+PartlyReceived --> PartlyReceived : delivery [still not all]
+PartlyReceived --> Received : delivery [rest arrived]
+PartlyReceived --> Closed : close, rest will not come (FR-16)
+state "Partly received" as PartlyReceived
+Sent : late when expected day passed (FR-15)
+PartlyReceived : late when expected day passed (FR-15)
+Received --> [*]
+Closed --> [*]
+Cancelled --> [*]
+@enduml

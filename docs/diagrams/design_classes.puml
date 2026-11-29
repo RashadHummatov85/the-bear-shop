@@ -1,0 +1,132 @@
+@startuml design_classes
+allowmixing
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "web (Flask)" {
+  class WebApp <<routes>> {
+    +create_app(db_path, clock) : Flask
+    -login_needed(view)
+    -owner_only(view)
+  }
+}
+
+package "services" {
+  class Shop <<Facade>> {
+    +stock : StockService
+    +prices : PriceService
+    +orders : OrderService
+    +purchasing : PurchaseService
+    +catalog : CatalogService
+    +auth : AuthService
+  }
+  class StockService {
+    -rule : ReorderRule
+    +levels(category, search, only_low) : list
+    +item(product_id) : dict
+    +low_items() : list
+    +count(product_id, counted, user_id) : int
+    +set_levels(product_id, min, target)
+    +stock_value() : int
+  }
+  interface ReorderRule <<Strategy>> {
+    +status(available, min) : str
+    +to_buy(available, on_order, min, target) : int
+  }
+  class MinTargetRule {
+    +status(available, min) : str
+    +to_buy(available, on_order, min, target) : int
+  }
+  class PriceService {
+    +current(product_id, day) : Row
+    +change(product_id, sell, cost, valid_from, user_id, note) : date
+    +history(product_id) : list
+    +cost_change(product_id, days) : int
+    +recent_changes(days) : list
+  }
+  class OrderService {
+    +create(name, phone, items, user_id, pickup, note) : int
+    +add_item(order_id, product_id, qty)
+    +remove_item(order_id, line_id)
+    +move(order_id, new_status, user_id, note)
+    +return_item(order_id, line_id, qty, reason, back_to_shelf, user_id) : int
+    -check_enough_stock(lines)
+    -take_from_shelf(order_id, lines, user_id)
+  }
+  class "NEXT (transition table)" as NEXT <<State table>> {
+    New → Confirmed, Cancelled
+    Confirmed → Ready, Cancelled
+    Ready → Completed, Cancelled
+    Completed → Returned
+  }
+  class PurchaseService {
+    +shopping_list() : list
+    +supplier_items(supplier_id, chosen) : list
+    +send(supplier_id, items, user_id, note) : int
+    +receive(po_id, amounts, user_id, note) : int
+    +close_rest(po_id)
+    +cancel(po_id)
+    +waiting() : list
+    +late_items() : set
+    +add_supplier(name, contact, phone, days) : int
+  }
+  class CatalogService {
+    +add_product(...) : int
+  }
+  class AuthService {
+    +login(email, password) : Row
+    +add_user(email, name, role, password) : int
+  }
+  class Clock {
+    +now() : datetime
+    +today() : date
+  }
+  class FixedClock {
+    +move(days, hours)
+  }
+  class ShopError <<exception>>
+}
+
+package "repositories (all SQL)" {
+  class ProductRepo <<Repository>>
+  class PriceRepo <<Repository>>
+  class OrderRepo <<Repository>>
+  class PurchaseRepo <<Repository>>
+  class MovementRepo <<Repository>>
+  class SupplierRepo <<Repository>>
+  class CustomerRepo <<Repository>>
+  class UserRepo <<Repository>>
+}
+
+database "SQLite" as DB
+
+WebApp --> Shop
+Shop *-- StockService
+Shop *-- PriceService
+Shop *-- OrderService
+Shop *-- PurchaseService
+Shop *-- CatalogService
+Shop *-- AuthService
+StockService o-- ReorderRule
+MinTargetRule ..|> ReorderRule
+OrderService ..> NEXT
+OrderService --> StockService
+OrderService --> PriceService
+PurchaseService --> StockService
+PurchaseService --> PriceService
+StockService --> Clock
+FixedClock --|> Clock
+StockService --> ProductRepo
+StockService --> MovementRepo
+PriceService --> PriceRepo
+OrderService --> OrderRepo
+OrderService --> CustomerRepo
+PurchaseService --> PurchaseRepo
+PurchaseService --> SupplierRepo
+CatalogService --> ProductRepo
+AuthService --> UserRepo
+OrderService ..> ShopError : raises
+ProductRepo --> DB
+OrderRepo --> DB
+PurchaseRepo --> DB
+@enduml

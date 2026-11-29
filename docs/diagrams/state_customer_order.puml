@@ -1,0 +1,22 @@
+@startuml state_customer_order
+hide empty description
+[*] --> New : create order [name, ≥1 item]\n/ copy prices (FR-19, FR-30)
+
+New --> New : add / remove item\n[≥1 item stays] (FR-23)
+New --> Confirmed : confirm [enough free to sell]\n/ keep units aside (FR-21)
+New --> Cancelled : cancel (FR-20)
+
+Confirmed --> Ready : packed (FR-20)
+Confirmed --> Cancelled : cancel / free units (FR-22)
+
+Ready --> Completed : picked up and paid\n/ take units from stock (FR-22)
+Ready --> Cancelled : cancel / free units (FR-22)
+
+
+Completed --> Completed : return part [≤ 14 days]\n/ refund, maybe back on shelf (FR-25, FR-26)
+Completed --> Returned : last unit returned (FR-27)
+
+Cancelled --> [*]
+Returned --> [*]
+Completed --> [*] : 14 days passed
+@enduml

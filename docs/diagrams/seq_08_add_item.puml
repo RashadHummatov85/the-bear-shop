@@ -1,0 +1,34 @@
+@startuml seq_08_add_item
+title SD-08 Add a new item and a supplier (UC-11, FR-08, FR-09, FR-17)
+actor Owner
+participant "web.py" as W
+participant "PurchaseService" as P
+participant "CatalogService" as C
+participant "ProductRepo" as PR
+participant "PriceRepo" as PRR
+participant "MovementRepo" as M
+
+Owner -> W : POST /suppliers (name, phone, delivery days)
+W -> P : add_supplier(...)
+alt name empty or already used, days < 0
+  P --> W : ShopError
+else ok
+  P --> W : supplier_id
+end
+
+Owner -> W : POST /stock/new (code, name, ..., prices, start stock)
+W -> C : add_product(...)
+C -> C : unique code, target > min,\nsell ≥ buy, numbers ≥ 0
+alt rule broken
+  C --> W : ShopError
+  W --> Owner : form with message
+else ok
+  C -> PR : add(product)
+  C -> PRR : add(first price from today)
+  opt starting stock > 0
+    C -> PR : change_on_hand(+start)
+    C -> M : add(+start, "start")
+  end
+  W --> Owner : item page
+end
+@enduml

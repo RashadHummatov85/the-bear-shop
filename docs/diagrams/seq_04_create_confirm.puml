@@ -1,0 +1,38 @@
+@startuml seq_04_create_confirm
+title SD-04 Create and confirm a customer order, with "not enough stock" (UC-04, UC-05, FR-19, FR-20, FR-21, FR-30)
+actor Assistant
+participant "web.py" as W
+participant "OrderService" as O
+participant "PriceService" as PR
+participant "StockService" as S
+participant "CustomerRepo" as C
+participant "OrderRepo" as OR
+database SQLite as DB
+
+Assistant -> W : POST /orders/new (name, phone, amounts, confirm)
+W -> O : create(name, phone, items, user)
+O -> O : check name, ≥1 item, whole amounts, pickup day
+O -> C : find_or_add(name, phone)
+O -> OR : add(order, status New) + event "New"
+loop each item
+  O -> PR : sell_price(product) – copied into the line
+  O -> OR : add_line(order, product, qty, price)
+end
+OR -> DB : one transaction
+O --> W : order_id
+
+W -> O : move(order_id, "Confirmed", user)
+O -> O : can_move("New", "Confirmed")
+loop each line
+  O -> S : item(product) – free to sell
+end
+alt some line wants more than is free
+  O --> W : ShopError("Not enough in stock: …")
+  note right : transaction rolled back,\norder stays New
+  W --> Assistant : "Order #n saved as New, but not confirmed"
+else enough for all lines
+  O -> OR : set_status(Confirmed) + event
+  OR -> DB : commit
+  W --> Assistant : "Order #n saved and confirmed"
+end
+@enduml
