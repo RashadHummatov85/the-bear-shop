@@ -1,0 +1,26 @@
+@startuml seq_09_not_picked_up
+title SD-09 Follow up an order that is not picked up (UC-12, FR-34, change request CR-01)
+actor Assistant
+participant "web.py" as W
+participant "OrderService" as O
+participant "OrderRepo" as OR
+
+Assistant -> W : GET / (Today)
+W -> O : not_picked_up(days = 3)
+O -> OR : all("Ready")
+loop each Ready order
+  O -> OR : ready_at(order) – time of the step to Ready
+  O -> O : now − ready_at > 3 days ?
+end
+O --> W : list of late pickups
+W --> Assistant : alert "#14 Kamila – ready 4 days, not picked up"
+
+alt customer will still come
+  Assistant -> Assistant : calls the customer, nothing changes
+else customer does not want it any more
+  Assistant -> W : POST /orders/14/move (to = Cancelled, note)
+  W -> O : move(14, "Cancelled")
+  O -> OR : set_status(Cancelled) + event
+  note right : units are free to sell again (FR-22)
+end
+@enduml

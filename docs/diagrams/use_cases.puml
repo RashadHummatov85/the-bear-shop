@@ -16,6 +16,7 @@ rectangle "THE BEAR system" {
   usecase "UC-09 Close or cancel\nsupplier order" as UC09
   usecase "UC-10 Change price" as UC10
   usecase "UC-11 Manage items\nand suppliers" as UC11
+  usecase "UC-12 Follow up orders\nnot picked up" as UC12
 }
 
 A --> UC01
@@ -25,10 +26,12 @@ A --> UC04
 A --> UC05
 A --> UC06
 A --> UC08
+A --> UC12
 O --> UC07
 O --> UC09
 O --> UC10
 O --> UC11
 
 UC07 ..> UC02 : <<include>>\n(shopping list)
+UC12 ..> UC05 : <<extend>>\n(cancel)
 @enduml

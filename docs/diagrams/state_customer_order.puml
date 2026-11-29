@@ -12,6 +12,10 @@ Confirmed --> Cancelled : cancel / free units (FR-22)
 Ready --> Completed : picked up and paid\n/ take units from stock (FR-22)
 Ready --> Cancelled : cancel / free units (FR-22)
 
+state Ready {
+  [*] --> Waiting
+  Waiting --> NotPickedUp : 3 days passed\n/ show alert (FR-34)
+}
 
 Completed --> Completed : return part [≤ 14 days]\n/ refund, maybe back on shelf (FR-25, FR-26)
 Completed --> Returned : last unit returned (FR-27)

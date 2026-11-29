@@ -50,6 +50,7 @@ package "services" {
     +remove_item(order_id, line_id)
     +move(order_id, new_status, user_id, note)
     +return_item(order_id, line_id, qty, reason, back_to_shelf, user_id) : int
+    +not_picked_up(days) : list
     -check_enough_stock(lines)
     -take_from_shelf(order_id, lines, user_id)
   }
