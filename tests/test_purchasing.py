@@ -11,6 +11,7 @@ def comb_low(shop):
         shop.orders.move(oid, step, shop.helper)
 
 
+@pytest.mark.tc("TC-30", "FR-11", "UC")
 def test_shopping_list_groups_low_items_by_supplier(shop):
     assert shop.purchasing.shopping_list() == []
     comb_low(shop)
@@ -21,6 +22,7 @@ def test_shopping_list_groups_low_items_by_supplier(shop):
     assert tickets[0]["total"] == 5 * 750
 
 
+@pytest.mark.tc("TC-31", "FR-12", "UC")
 def test_send_order(shop, clock):
     po = shop.purchasing.send(shop.sup, [(shop.comb, 5), (shop.honey, "")], shop.owner, "back door")
     detail, lines, _ = shop.purchasing.detail(po)
@@ -29,6 +31,7 @@ def test_send_order(shop, clock):
     assert [(l["product_name"], l["qty_ordered"], l["unit_cost_cents"]) for l in lines] == [("Comb", 5, 750)]
 
 
+@pytest.mark.tc("TC-32", "FR-11 FR-12", "UC")
 def test_on_order_stops_double_buying(shop):
     comb_low(shop)
     shop.purchasing.send(shop.sup, [(shop.comb, 5)], shop.owner)
@@ -37,6 +40,7 @@ def test_on_order_stops_double_buying(shop):
     assert shop.purchasing.shopping_list() == []
 
 
+@pytest.mark.tc("TC-33", "FR-18 FR-11", "DT")
 def test_order_more_even_when_some_on_the_way(shop):
     comb_low(shop)                                          # 1 free, target 6
     shop.purchasing.send(shop.sup, [(shop.comb, 1)], shop.owner)
@@ -50,6 +54,7 @@ def test_order_more_even_when_some_on_the_way(shop):
     assert picked[shop.honey]["suggest"] == 0
 
 
+@pytest.mark.tc("TC-34", "FR-15 FR-18", "BVA")
 def test_late_items(shop, clock):
     po = shop.purchasing.send(shop.sup, [(shop.comb, 2), (shop.honey, 3)], shop.owner)
     shop.purchasing.receive(po, {lines_of(shop, po)[shop.honey]: (3, 0)}, shop.helper)
@@ -58,6 +63,7 @@ def test_late_items(shop, clock):
     assert shop.purchasing.late_items() == {shop.comb}      # honey already arrived
 
 
+@pytest.mark.tc("TC-35", "FR-12", "EP")
 def test_send_rules(shop):
     with pytest.raises(ShopError):
         shop.purchasing.send(shop.sup, [(shop.comb, 0)], shop.owner)
@@ -71,6 +77,7 @@ def lines_of(shop, po):
     return {l["product_id"]: l["id"] for l in shop.purchasing.orders.lines(po)}
 
 
+@pytest.mark.tc("TC-36", "FR-13", "ST")
 def test_partial_then_full_delivery(shop):
     po = shop.purchasing.send(shop.sup, [(shop.comb, 5), (shop.honey, 10)], shop.owner)
     ids = lines_of(shop, po)
@@ -83,6 +90,7 @@ def test_partial_then_full_delivery(shop):
     assert len(shop.purchasing.orders.deliveries(po)) == 2
 
 
+@pytest.mark.tc("TC-37", "FR-14", "UC")
 def test_damaged_items_still_expected(shop):
     po = shop.purchasing.send(shop.sup, [(shop.honey, 10)], shop.owner)
     ids = lines_of(shop, po)
@@ -95,6 +103,7 @@ def test_damaged_items_still_expected(shop):
 @pytest.mark.parametrize("good, bad, ok", [
     (10, 0, True), (9, 1, True), (11, 0, False), (6, 5, False), (0, 0, False), (-1, 0, False),
 ])
+@pytest.mark.tc("TC-38", "FR-13 FR-14", "BVA")
 def test_receive_amount_limits(shop, good, bad, ok):
     po = shop.purchasing.send(shop.sup, [(shop.honey, 10)], shop.owner)
     ids = lines_of(shop, po)
@@ -105,6 +114,7 @@ def test_receive_amount_limits(shop, good, bad, ok):
             shop.purchasing.receive(po, {ids[shop.honey]: (good, bad)}, shop.helper)
 
 
+@pytest.mark.tc("TC-39", "FR-16", "ST")
 def test_close_rest_and_cancel(shop):
     po = shop.purchasing.send(shop.sup, [(shop.honey, 10)], shop.owner)
     with pytest.raises(ShopError):
@@ -123,6 +133,7 @@ def test_close_rest_and_cancel(shop):
     assert shop.purchasing.orders.get(po2)["status"] == "Cancelled"
 
 
+@pytest.mark.tc("TC-40", "FR-15", "BVA")
 def test_late_delivery(shop, clock):
     po = shop.purchasing.send(shop.sup, [(shop.honey, 10)], shop.owner)
     clock.move(days=2)
@@ -131,6 +142,7 @@ def test_late_delivery(shop, clock):
     assert shop.purchasing.waiting()[0]["late"]
 
 
+@pytest.mark.tc("TC-41", "FR-17", "EP")
 def test_add_supplier_rules(shop):
     with pytest.raises(ShopError):
         shop.purchasing.add_supplier("bee farm", None, None, 1)

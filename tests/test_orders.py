@@ -13,6 +13,7 @@ def status(shop, oid):
     return shop.orders.orders.get(oid)["status"]
 
 
+@pytest.mark.tc("TC-10", "FR-19 FR-30", "UC")
 def test_new_order_starts_new_with_price_copied(shop):
     oid = make(shop, [(shop.honey, 2), (shop.comb, 1)])
     order, lines, events, _ = shop.orders.detail(oid)
@@ -21,6 +22,7 @@ def test_new_order_starts_new_with_price_copied(shop):
     assert [e["to_status"] for e in events] == ["New"]
 
 
+@pytest.mark.tc("TC-11", "FR-19", "EP")
 def test_order_needs_name_and_items(shop):
     with pytest.raises(ShopError):
         shop.orders.create("", None, [(shop.honey, 1)], shop.helper)
@@ -30,6 +32,7 @@ def test_order_needs_name_and_items(shop):
         shop.orders.create("Ali", None, [(shop.honey, "1.5")], shop.helper)
 
 
+@pytest.mark.tc("TC-12", "FR-19", "BVA")
 def test_pickup_day_in_past_rejected(shop):
     with pytest.raises(ShopError):
         shop.orders.create("Ali", None, [(shop.honey, 1)], shop.helper, pickup_date="2026-11-19")
@@ -37,12 +40,14 @@ def test_pickup_day_in_past_rejected(shop):
     assert shop.orders.orders.get(oid)["pickup_date"] == "2026-11-20"
 
 
+@pytest.mark.tc("TC-13", "FR-19", "EP")
 def test_same_customer_reused_by_phone(shop):
     a = make(shop, name="Leyla")
     b = make(shop, name="Leyla H.")
     assert shop.orders.orders.get(a)["customer_id"] == shop.orders.orders.get(b)["customer_id"]
 
 
+@pytest.mark.tc("TC-14", "FR-21 FR-03", "UC")
 def test_confirm_keeps_items_aside(shop):
     oid = make(shop, [(shop.honey, 5)])
     shop.orders.move(oid, "Confirmed", shop.helper)
@@ -50,6 +55,7 @@ def test_confirm_keeps_items_aside(shop):
     assert item["on_hand"] == 12 and item["reserved"] == 5 and item["available"] == 7
 
 
+@pytest.mark.tc("TC-15", "FR-21", "UC")
 def test_confirm_fails_when_not_enough_free(shop):
     first = make(shop, [(shop.comb, 2)])
     shop.orders.move(first, "Confirmed", shop.helper)
@@ -59,12 +65,14 @@ def test_confirm_fails_when_not_enough_free(shop):
     assert status(shop, second) == "New"
 
 
+@pytest.mark.tc("TC-16", "FR-21 FR-04", "BVA")
 def test_confirm_exact_free_amount_works(shop):
     oid = make(shop, [(shop.comb, 3)])             # boundary: all 3 in stock
     shop.orders.move(oid, "Confirmed", shop.helper)
     assert shop.stock.item(shop.comb)["status"] == "out"
 
 
+@pytest.mark.tc("TC-17", "FR-20 FR-22 FR-07", "ST")
 def test_full_lifecycle_takes_stock_on_pickup(shop):
     oid = make(shop, [(shop.honey, 4)])
     for step in ("Confirmed", "Ready"):
@@ -76,6 +84,7 @@ def test_full_lifecycle_takes_stock_on_pickup(shop):
     assert shop.stock.history(shop.honey)[0]["reason"] == "sale"
 
 
+@pytest.mark.tc("TC-18", "FR-22", "ST")
 def test_cancel_gives_items_back(shop):
     oid = make(shop, [(shop.honey, 4)])
     shop.orders.move(oid, "Confirmed", shop.helper)
@@ -91,6 +100,7 @@ def test_cancel_gives_items_back(shop):
     (["Cancelled"], "Confirmed"),
     ([], "Returned"),
 ])
+@pytest.mark.tc("TC-19", "FR-20", "ST")
 def test_wrong_steps_rejected(shop, path, bad):
     oid = make(shop)
     for step in path:
@@ -99,6 +109,7 @@ def test_wrong_steps_rejected(shop, path, bad):
         shop.orders.move(oid, bad, shop.helper)
 
 
+@pytest.mark.tc("TC-20", "FR-23", "ST")
 def test_items_only_change_while_new(shop):
     oid = make(shop, [(shop.honey, 1)])
     shop.orders.add_item(oid, shop.honey, 2)
@@ -113,6 +124,7 @@ def test_items_only_change_while_new(shop):
         shop.orders.add_item(oid, shop.comb, 1)
 
 
+@pytest.mark.tc("TC-21", "FR-30", "UC")
 def test_price_change_does_not_change_old_order(shop):
     oid = make(shop, [(shop.honey, 1)])
     shop.prices.change(shop.honey, "9.50", "5.00", None, shop.owner)
@@ -130,6 +142,7 @@ def picked_up(shop, items):
     return oid
 
 
+@pytest.mark.tc("TC-22", "FR-25 FR-26", "UC")
 def test_return_back_on_shelf(shop):
     oid = picked_up(shop, [(shop.honey, 3)])
     line = shop.orders.orders.lines(oid)[0]
@@ -139,6 +152,7 @@ def test_return_back_on_shelf(shop):
     assert status(shop, oid) == "Completed"
 
 
+@pytest.mark.tc("TC-23", "FR-26", "EP")
 def test_damaged_return_not_on_shelf(shop):
     oid = picked_up(shop, [(shop.honey, 3)])
     line = shop.orders.orders.lines(oid)[0]
@@ -146,6 +160,7 @@ def test_damaged_return_not_on_shelf(shop):
     assert on_hand(shop, shop.honey) == 9
 
 
+@pytest.mark.tc("TC-24", "FR-27", "ST")
 def test_return_everything_makes_order_returned(shop):
     oid = picked_up(shop, [(shop.honey, 2)])
     line = shop.orders.orders.lines(oid)[0]
@@ -154,6 +169,7 @@ def test_return_everything_makes_order_returned(shop):
     assert status(shop, oid) == "Returned"
 
 
+@pytest.mark.tc("TC-25", "FR-25", "BVA")
 def test_cannot_return_more_than_bought(shop):
     oid = picked_up(shop, [(shop.honey, 2)])
     line = shop.orders.orders.lines(oid)[0]
@@ -163,6 +179,7 @@ def test_cannot_return_more_than_bought(shop):
         shop.orders.return_item(oid, line["id"], 0, "x", True, shop.helper)
 
 
+@pytest.mark.tc("TC-26", "FR-25", "EP")
 def test_return_needs_reason(shop):
     oid = picked_up(shop, [(shop.honey, 2)])
     line = shop.orders.orders.lines(oid)[0]
@@ -171,6 +188,7 @@ def test_return_needs_reason(shop):
 
 
 @pytest.mark.parametrize("days, ok", [(13, True), (14, True), (15, False)])
+@pytest.mark.tc("TC-27", "FR-25", "BVA")
 def test_return_window_14_days(shop, clock, days, ok):
     oid = picked_up(shop, [(shop.honey, 2)])
     line = shop.orders.orders.lines(oid)[0]
@@ -183,6 +201,7 @@ def test_return_window_14_days(shop, clock, days, ok):
     assert shop.orders.can_return(oid) == ok
 
 
+@pytest.mark.tc("TC-28", "FR-25", "ST")
 def test_no_return_before_pickup(shop):
     oid = make(shop)
     line = shop.orders.orders.lines(oid)[0]
@@ -190,6 +209,7 @@ def test_no_return_before_pickup(shop):
         shop.orders.return_item(oid, line["id"], 1, "x", True, shop.helper)
 
 
+@pytest.mark.tc("TC-29", "FR-33", "UC")
 def test_sales_minus_refunds(shop, clock):
     oid = picked_up(shop, [(shop.honey, 2)])
     line = shop.orders.orders.lines(oid)[0]

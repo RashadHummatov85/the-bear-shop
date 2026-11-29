@@ -14,6 +14,46 @@ from thebear.web import create_app  # noqa: E402
 START = datetime(2026, 11, 20, 10, 0)
 
 
+# ---- test case IDs and the results file for the test report ----
+
+RESULTS = []
+
+
+def pytest_addoption(parser):
+    parser.addoption("--tc-report", action="store_true",
+                     help="write docs/test_results.csv with one row per test run")
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "tc(id, requirements, technique): test case id for the report")
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    rep = outcome.get_result()
+    if rep.when == "call" or (rep.when == "setup" and rep.outcome != "passed"):
+        mark = item.get_closest_marker("tc")
+        tc, reqs, tech = mark.args if mark else ("", "", "")
+        case = item.callspec.id if hasattr(item, "callspec") else ""
+        message = ""
+        if rep.failed:
+            message = str(rep.longrepr).strip().splitlines()[-1][:160]
+        RESULTS.append([tc, reqs, tech, Path(item.fspath).stem, item.originalname or item.name,
+                        case, rep.outcome, message])
+
+
+def pytest_sessionfinish(session, exitstatus):
+    if not session.config.getoption("--tc-report") or not RESULTS:
+        return
+    import csv
+    out = Path(__file__).resolve().parents[1] / "docs" / "test_results.csv"
+    with open(out, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["tc", "requirements", "technique", "file", "test", "case", "result", "message"])
+        w.writerows(sorted(RESULTS, key=lambda r: (r[0] or "TC-99", r[4], r[5])))
+
+
 @pytest.fixture
 def clock():
     return FixedClock(START)

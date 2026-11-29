@@ -1,12 +1,15 @@
+import pytest
 """System tests through the web pages (Flask test client, demo data)."""
 from conftest import login
 
 
+@pytest.mark.tc("TC-60", "NFR-03", "UC")
 def test_pages_need_login(client):
     r = client.get("/stock")
     assert r.status_code == 302 and "/login" in r.headers["Location"]
 
 
+@pytest.mark.tc("TC-61", "FR-01", "UC")
 def test_login_form(client):
     r = client.post("/login", data={"email": "aysel@thebear.test", "password": "nope"})
     assert b"Wrong email or password" in r.data
@@ -14,6 +17,7 @@ def test_login_form(client):
     assert r.status_code == 302
 
 
+@pytest.mark.tc("TC-62", "FR-02 FR-03", "UC")
 def test_all_pages_open_for_owner(client):
     login(client, "owner")
     for url in ["/", "/stock", "/stock?show=low", "/stock/1", "/count", "/stock/new", "/orders",
@@ -22,6 +26,7 @@ def test_all_pages_open_for_owner(client):
         assert client.get(url).status_code == 200, url
 
 
+@pytest.mark.tc("TC-63", "FR-02 NFR-03", "EP")
 def test_assistant_cannot_open_owner_pages(client):
     login(client, "assistant")
     for url in ["/restock", "/restock/orders", "/suppliers", "/stock/new"]:
@@ -31,6 +36,7 @@ def test_assistant_cannot_open_owner_pages(client):
     assert client.get("/restock/orders/1").status_code == 200   # but can receive deliveries
 
 
+@pytest.mark.tc("TC-64", "FR-19 FR-20 FR-22 NFR-02", "UC")
 def test_order_flow_through_pages(client, app):
     shop = app.shop
     login(client, "assistant")
@@ -46,6 +52,7 @@ def test_order_flow_through_pages(client, app):
     assert b"Customer brings something back" in page
 
 
+@pytest.mark.tc("TC-65", "FR-21", "UC")
 def test_confirm_too_much_shows_message(client, app):
     login(client, "assistant")
     dc = next(i for i in app.shop.stock.levels() if i["sku"] == "COF-DC")   # out of stock in demo data
@@ -54,6 +61,7 @@ def test_confirm_too_much_shows_message(client, app):
     assert b"not confirmed" in r.data
 
 
+@pytest.mark.tc("TC-66", "FR-12 FR-13", "UC")
 def test_send_and_receive_supplier_order(client, app):
     shop = app.shop
     login(client, "owner")
@@ -69,6 +77,7 @@ def test_send_and_receive_supplier_order(client, app):
     assert status == ("Received" if len(lines) == 1 else "Partly received")
 
 
+@pytest.mark.tc("TC-67", "FR-28", "UC")
 def test_owner_changes_price(client, app):
     login(client, "owner")
     r = client.post("/prices/1", data={"sell": "20.00", "cost": "10.00", "valid_from": ""}, follow_redirects=True)
@@ -76,6 +85,7 @@ def test_owner_changes_price(client, app):
     assert app.shop.prices.current(1)["sell_cents"] == 2000
 
 
+@pytest.mark.tc("TC-68", "FR-06", "UC")
 def test_count_page_saves(client, app):
     login(client, "assistant")
     client.post("/count/1", data={"counted": "3", "cat": "Coffee"})

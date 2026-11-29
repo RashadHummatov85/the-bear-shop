@@ -13,6 +13,7 @@ rule = MinTargetRule()
 @pytest.mark.parametrize("available, expected", [
     (-1, "out"), (0, "out"), (1, "low"), (4, "low"), (5, "low"), (6, "ok"), (20, "ok"),
 ])
+@pytest.mark.tc("TC-01", "FR-04", "BVA")
 def test_status_boundaries(available, expected):
     assert rule.status(available, 5) == expected
 
@@ -26,6 +27,7 @@ def test_status_boundaries(available, expected):
     (6, 0, 0),     # above minimum -> nothing
     (0, 0, 20),    # empty -> full target
 ])
+@pytest.mark.tc("TC-02", "FR-11", "DT")
 def test_to_buy_decision_table(available, on_order, expected):
     assert rule.to_buy(available, on_order, 5, 20) == expected
 
@@ -33,16 +35,19 @@ def test_to_buy_decision_table(available, on_order, expected):
 @pytest.mark.parametrize("text, cents", [
     ("4.50", 450), ("4,5", 450), ("4", 400), ("0.01", 1), ("€7.90", 790), (" 12.00 ", 1200),
 ])
+@pytest.mark.tc("TC-03", "FR-29 NFR-05", "EP")
 def test_to_cents_valid(text, cents):
     assert to_cents(text) == cents
 
 
 @pytest.mark.parametrize("text", ["abc", "", "4.505", "1.2.3"])
+@pytest.mark.tc("TC-04", "FR-29 NFR-05", "EP")
 def test_to_cents_invalid(text):
     with pytest.raises(ShopError):
         to_cents(text)
 
 
+@pytest.mark.tc("TC-06", "NFR-05", "EP")
 def test_euro_format():
     assert euro(123456) == "€1,234.56"
     assert euro(5) == "€0.05"
@@ -50,6 +55,7 @@ def test_euro_format():
     assert euro(None) == "–"
 
 
+@pytest.mark.tc("TC-07", "FR-31", "EP")
 def test_margin():
     assert margin_percent(800, 500) == 37.5
     assert margin_percent(0, 500) == 0.0
@@ -67,5 +73,6 @@ ALLOWED = {
 
 @pytest.mark.parametrize("old", ALL)
 @pytest.mark.parametrize("new", ALL)
+@pytest.mark.tc("TC-05", "FR-20", "ST")
 def test_order_transition_table(old, new):
     assert can_move(old, new) == ((old, new) in ALLOWED)
