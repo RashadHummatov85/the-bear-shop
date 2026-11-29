@@ -44,8 +44,8 @@ Two tests failed (D-04) before I wrote the rule down: the later change replaces 
 
 1. **Pick a small scope on day one** and test it on paper with the person who will use it, before
    drawing any diagram.
-2. **Write the expected values from the acceptance criteria before writing the test code.** Five of nine
-   defects in the log are wrong expected values in my own tests.
+2. **Write the expected values from the acceptance criteria before writing the test code.** Six of ten
+   defects in the log are mistakes in my own tests, mostly wrong expected values.
 3. **Show the screens earlier.** The two most useful changes (photos and the *Order more* button) came
    from one look at the running app.
 4. **Keep the documents next to the code from the start**, so the traceability matrix grows with the

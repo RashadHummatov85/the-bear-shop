@@ -79,7 +79,10 @@ def test_cent_totals_are_exact(shop):
     pid2 = shop.catalog.add_product("C2", "Gum", "Pantry", "piece", 1, 5, shop.sup, "0.20", "0.05", 20, shop.owner)
     oid = shop.orders.create("A", None, [(pid, 10), (pid2, 1)], shop.helper)
     assert shop.orders.detail(oid)[0]["total"] == 120
-    assert sum([0.1] * 10) != 1.0      # adding floats goes wrong, this is why cents are used
+    total = 0.0
+    for _ in range(10):
+        total += 0.1
+    assert total != 1.0                # adding floats goes wrong, this is why cents are used
 
 
 @pytest.mark.tc("TC-75", "FR-05", "UC")
