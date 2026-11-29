@@ -1,0 +1,18 @@
+<svg viewBox="0 0 {{ chart.w }} {{ chart.h }}" style="width:100%;height:auto;margin-top:10px" role="img" aria-label="Selling and buying price over time">
+  {% for g in chart.grid %}
+  <line x1="{{ chart.pad_l }}" x2="{{ chart.w - 10 }}" y1="{{ g.y }}" y2="{{ g.y }}" stroke="#EFEBE6"/>
+  <text x="{{ chart.pad_l - 6 }}" y="{{ g.y + 4 }}" text-anchor="end" font-size="10" fill="#8C857E">{{ g.label }}</text>
+  {% endfor %}
+  <line x1="{{ chart.today_x }}" x2="{{ chart.today_x }}" y1="6" y2="{{ chart.base_y }}" stroke="#161412" stroke-dasharray="3 3"/>
+  <text x="{{ chart.today_x }}" y="{{ chart.h - 6 }}" text-anchor="middle" font-size="10" fill="#161412">today</text>
+  <path d="{{ chart.cost }}" fill="none" stroke="#C9C4BE" stroke-width="2.5"/>
+  <path d="{{ chart.sell }}" fill="none" stroke="#B42318" stroke-width="2.5"/>
+  {% for s in chart.steps %}
+  <circle cx="{{ s.x }}" cy="{{ s.sell_y }}" r="3.5" fill="#B42318"><title>{{ s.day }}: sell {{ s.sell|euro }}</title></circle>
+  <circle cx="{{ s.x }}" cy="{{ s.cost_y }}" r="3" fill="#8C857E"><title>{{ s.day }}: buy {{ s.cost|euro }}</title></circle>
+  {% endfor %}
+</svg>
+<ul class="legend" style="display:flex;gap:16px">
+  <li><i style="background:#B42318"></i> Selling price</li>
+  <li><i style="background:#C9C4BE"></i> Buying price</li>
+</ul>

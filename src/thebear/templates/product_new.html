@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}New item{% endblock %}
+{% block content %}
+<a class="link" href="{{ url_for('stock') }}">← Stock</a>
+<div class="head" style="margin-top:10px"><div><h1>New item</h1><p>Add something new to sell. It gets its first price today.</p></div></div>
+<form class="card" method="post" style="max-width: 720px">
+  <div class="row">
+    <div class="field"><label>Item code</label><input name="sku" value="{{ f.sku }}" placeholder="HON-AC" required></div>
+    <div class="field" style="flex:2"><label>Name</label><input name="name" value="{{ f.name }}" placeholder="Acacia honey 250 g" required></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>Category</label>
+      <input name="category" list="cats" value="{{ f.category }}" required>
+      <datalist id="cats">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist></div>
+    <div class="field"><label>Sold per</label><input name="unit" value="{{ f.unit or 'jar' }}" required></div>
+    <div class="field" style="flex:2"><label>Supplier</label>
+      <select name="supplier_id">{% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if f.supplier_id|string == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>Minimum</label><input name="min_level" type="number" min="0" value="{{ f.min_level or 3 }}"></div>
+    <div class="field"><label>Target</label><input name="target_level" type="number" min="1" value="{{ f.target_level or 10 }}"></div>
+    <div class="field"><label>Starting stock</label><input name="start_qty" type="number" min="0" value="{{ f.start_qty or 0 }}"></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>Selling price (€)</label><input name="sell" value="{{ f.sell }}" placeholder="7.50" required></div>
+    <div class="field"><label>Buying price (€)</label><input name="cost" value="{{ f.cost }}" placeholder="4.20" required></div>
+  </div>
+  <button class="btn btn-red">Add item</button>
+</form>
+{% endblock %}
