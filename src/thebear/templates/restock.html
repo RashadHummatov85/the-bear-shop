@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile, badge, stepper with context %}
+{% block title %}Supplier orders{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Order from suppliers</h1>
+    <p>Amounts are filled in so each low item gets back to its target. Change them if you want, then send.</p>
+  </div>
+  <div class="tools">
+    <a class="btn btn-grey" href="{{ url_for('supplier_orders') }}">{{ icon('clock') }} Waiting for delivery <b>{{ waiting|length }}</b></a>
+    <a class="btn btn-grey" href="{{ url_for('suppliers') }}">Suppliers</a>
+  </div>
+</div>
+
+<form method="post" action="{{ url_for('restock_send') }}" class="grid three">
+  <aside>
+    <div class="eyebrow">Suppliers</div>
+    {% for s in suppliers %}
+    {% set t = by_supplier.get(s.id) %}
+    <a class="ticket pick {{ 'on' if supplier and s.id == supplier.id }}" href="{{ url_for('restock', supplier=s.id) }}" style="display:block;margin-bottom:10px">
+      <div class="split"><h3>{{ s.name }}</h3>{% if t %}<span class="sum num">{{ t.total|euro }}</span>{% else %}<span class="badge ok">All fine</span>{% endif %}</div>
+      <div class="meta">delivers in {{ s.lead_days }} day{{ 's' if s.lead_days != 1 }}{% if t %} · {{ t.lines|length }} low item{{ 's' if t.lines|length != 1 }}{% endif %}</div>
+    </a>
+    {% endfor %}
+  </aside>
+
+  {% if supplier %}
+  <section class="card flush">
+    <div class="card-head">
+      <div><h2>{{ supplier.name }}</h2><small>{{ items|length }} items from this supplier · {{ supplier.contact or '' }} {{ supplier.phone or '' }}</small></div>
+    </div>
+    <input type="hidden" name="supplier_id" value="{{ supplier.id }}">
+    <table id="lines">
+      <tr><th>Item</th><th class="r">Free / target</th><th class="r">On the way</th><th class="r">Buying price</th><th class="r">Order</th><th class="r">Line total</th></tr>
+      {% for i in items %}
+      <tr class="{{ 'hot' if i.status == 'out' }}">
+        <td><div class="item">{{ tile(i.category) }}<div><b>{{ i.name }}</b><small>{{ badge(i.status) }}</small></div></div></td>
+        <td class="r num">{{ i.available }} / {{ i.target_level }}</td>
+        <td class="r num">{{ i.on_order or '–' }}</td>
+        <td class="r num">{{ i.cost_cents|euro }}<small style="display:block;color:{{ 'var(--red)' if i.cost_change > 0 else 'var(--green)' }}">{% if i.cost_change %}{{ '+' if i.cost_change > 0 }}{{ i.cost_change|euro }} in 2 weeks{% endif %}</small></td>
+        <td class="r">{{ stepper('qty_%d'|format(i.id), i.to_buy) }}</td>
+        <td class="r num"><b data-line="qty_{{ i.id }}">–</b></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% set dearer = items|selectattr('cost_change', 'gt', 0)|list %}
+    {% if dearer %}
+    <div style="padding: 14px 18px">
+      <div class="note-box">{{ icon('alert') }}<span>
+        {% for i in dearer %}<b>{{ i.name }}</b> costs {{ i.cost_change|euro }} more than two weeks ago{{ ', ' if not loop.last }}{% endfor %}.
+        Check if the selling price still makes sense on the <a class="link" href="{{ url_for('prices') }}">Prices</a> page.</span></div>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="ticket">
+    <div class="meta">New supplier order</div>
+    <h3 style="font-size:24px">{{ supplier.name }}</h3>
+    <div class="lines">
+      <div class="line"><span class="muted">Lines</span><b id="n-lines">0</b></div>
+      <div class="line"><span class="muted">Arrives about</span><b>{{ arrives|day }}</b></div>
+    </div>
+    <div class="total"><span class="muted">Total</span><b id="po-total">€0.00</b></div>
+    <div class="field"><label>Note for the supplier</label><input name="note" placeholder="e.g. back door, ring the bell"></div>
+    <button class="btn btn-red btn-big">{{ icon('send') }} Send to {{ supplier.name }}</button>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">The order is sent at once. You can receive it in parts when goods arrive.</p>
+  </aside>
+  {% endif %}
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const cost = { {% for i in items %}"qty_{{ i.id }}": {{ i.cost_cents or 0 }},{% endfor %} };
+  const euro = c => '€' + (c / 100).toFixed(2);
+  function refresh() {
+    let total = 0, n = 0;
+    document.querySelectorAll('#lines input').forEach(inp => {
+      const q = parseInt(inp.value, 10) || 0;
+      const cell = document.querySelector(`[data-line="${inp.name}"]`);
+      cell.textContent = q ? euro(q * cost[inp.name]) : '–';
+      if (q) { n++; total += q * cost[inp.name]; }
+    });
+    document.getElementById('po-total').textContent = euro(total);
+    document.getElementById('n-lines').textContent = n;
+  }
+  const lines = document.getElementById('lines');
+  if (lines) { lines.addEventListener('input', refresh); refresh(); }
+</script>
+{% endblock %}

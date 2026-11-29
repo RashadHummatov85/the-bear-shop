@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, badge with context %}
+{% block title %}Supplier orders{% endblock %}
+{% block content %}
+<a class="link" href="{{ url_for('restock') }}">← Order from suppliers</a>
+<div class="head" style="margin-top:10px"><div><h1>Supplier orders</h1><p>Orders we sent. Open one to receive a delivery – also when only a part arrives.</p></div></div>
+
+<div class="card flush">
+  <div class="card-head"><h2>Waiting for delivery</h2></div>
+  <table>
+    <tr><th>Order</th><th>Supplier</th><th>Sent</th><th>Expected</th><th class="r">Arrived</th><th class="r">Total</th><th>Status</th></tr>
+    {% for po in waiting %}
+    <tr class="click {{ 'hot' if po.late }}" onclick="location='{{ url_for('supplier_order', po_id=po.id) }}'">
+      <td><b>#{{ po.id }}</b></td><td>{{ po.supplier_name }}</td><td>{{ po.sent_at|day }}</td><td>{{ po.expected_date|day }}</td>
+      <td class="r num">{{ po.qty_received }} / {{ po.qty_ordered }}</td><td class="r num">{{ po.total|euro }}</td>
+      <td>{{ badge(po.status) }} {% if po.late %}{{ badge('Late') }}{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="empty">Nothing on the way.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card flush">
+  <div class="card-head"><h2>Done</h2></div>
+  <table>
+    <tr><th>Order</th><th>Supplier</th><th>Sent</th><th class="r">Arrived</th><th class="r">Total</th><th>Status</th></tr>
+    {% for po in history %}
+    <tr class="click" onclick="location='{{ url_for('supplier_order', po_id=po.id) }}'">
+      <td><b>#{{ po.id }}</b></td><td>{{ po.supplier_name }}</td><td>{{ po.sent_at|day }}</td>
+      <td class="r num">{{ po.qty_received }} / {{ po.qty_ordered }}</td><td class="r num">{{ po.total|euro }}</td><td>{{ badge(po.status) }}</td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="empty">No finished orders yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}
