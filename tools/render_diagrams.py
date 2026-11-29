@@ -13,6 +13,7 @@ OUT = SRC / "png"
 
 STYLE = """
 skinparam backgroundColor white
+skinparam dpi 160
 skinparam defaultFontName Arial
 skinparam defaultFontSize 12
 skinparam shadowing false
