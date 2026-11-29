@@ -202,10 +202,14 @@ class OrderRepo:
             "SELECT e.*, u.name AS user_name FROM order_events e LEFT JOIN users u ON u.id = e.user_id"
             " WHERE e.order_id = ? ORDER BY e.at, e.id", (order_id,)).fetchall()
 
-    def completed_at(self, order_id):
-        row = self.con.execute("SELECT at FROM order_events WHERE order_id = ? AND to_status = 'Completed'"
-                               " ORDER BY at DESC LIMIT 1", (order_id,)).fetchone()
+    def step_at(self, order_id, status):
+        """When the order last moved to this status (None if never)."""
+        row = self.con.execute("SELECT at FROM order_events WHERE order_id = ? AND to_status = ?"
+                               " ORDER BY at DESC LIMIT 1", (order_id, status)).fetchone()
         return row["at"] if row else None
+
+    def completed_at(self, order_id):
+        return self.step_at(order_id, "Completed")
 
     def add_return(self, line_id, qty, reason, back_to_shelf, refund, at, user_id):
         self.con.execute(

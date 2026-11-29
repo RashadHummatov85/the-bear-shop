@@ -82,7 +82,7 @@
         <div class="card-head"><h3>Ready for pickup</h3><a class="link" href="{{ url_for('orders', status='Ready') }}">All →</a></div>
         {% for o in ready %}
         <a class="rowlink" href="{{ url_for('order', order_id=o.id) }}">
-          <span><b>#{{ o.id }} · {{ o.customer_name }}</b><small>{{ o.line_count }} items · ordered {{ o.created_at|day }}</small></span>
+          <span><b>#{{ o.id }} · {{ o.customer_name }}</b><small>{{ o.line_count }} items · ordered {{ o.created_at|day }}</small></span>{% if o.not_picked_up %}<span class="badge late">Not picked up</span>{% endif %}
           <b class="num">{{ o.total|euro }}</b></a>
         {% else %}<div class="empty">No orders waiting.</div>{% endfor %}
       </div>

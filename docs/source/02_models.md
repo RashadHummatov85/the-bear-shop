@@ -11,7 +11,7 @@ Requirement IDs (FR-xx) refer to the requirements specification.
 
 ![Use case diagram](../diagrams/png/use_cases.png)
 
-**What it shows:** the two actors and the eleven use cases. The owner inherits everything the assistant
+**What it shows:** the two actors and the twelve use cases. The owner inherits everything the assistant
 can do and has four more use cases (supplier orders, closing orders, prices, items and suppliers).
 **Decision it supports:** rights are split by role exactly like FR-02, so the web layer needs only one
 check (`owner_only`) instead of rules per page. Receiving a delivery stays with the assistant because
@@ -30,6 +30,7 @@ assistants unpack the boxes.
 | UC-09 Close or cancel supplier order | owner | FR-16 | SD-06 |
 | UC-10 Change price | owner | FR-28, FR-29, FR-30, FR-31 | SD-07 |
 | UC-11 Manage items and suppliers | owner | FR-08, FR-09, FR-17 | SD-08 |
+| UC-12 Follow up orders not picked up (added by CR-01) | both | FR-34 | SD-09 |
 
 ## 1.1 UC-04 Create customer order
 
@@ -132,6 +133,8 @@ one supplier order can arrive in several parts.
 labelled with the requirement that asks for it. **Decision it supports:** stock is only *kept aside*
 in Confirmed/Ready and only *taken* at pickup (assumption A-04). The allowed transitions are coded as
 one table (`NEXT` in `orders.py`), so the code and this diagram can be compared line by line.
+The sub-state *NotPickedUp* inside *Ready* was added by the change request CR-01 (FR-34); it is not a new
+status in the database but a condition (Ready for more than 3 days) that the system shows as an alert.
 
 ## 3.2 Supplier order
 
@@ -253,6 +256,12 @@ Shows the price rules and the "one price per day" rule (replace instead of add).
 ![SD-08](../diagrams/png/seq_08_add_item.png)
 
 Shows that a new item always gets a first price and, if it has starting stock, a *start* line in the history.
+
+## SD-09 Orders not picked up (change request CR-01)
+![SD-09](../diagrams/png/seq_09_not_picked_up.png)
+
+Added for CR-01. The *Ready* time is read from the order history, so no new column was needed.
+The alternative path is the cancel, which reuses the existing transition from UC-05.
 
 # 7. Architecture
 

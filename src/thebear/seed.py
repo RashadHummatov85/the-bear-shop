@@ -128,7 +128,7 @@ def seed(con, today=None):
     sale(2, "Gulnar Sadigova", "+994 55 121 34 56", [("HON-WF", 4), ("TEA-EB", 3), ("COF-HB", 4)], nigar)
 
     # ---- open orders right now ----
-    sale(2, "Kamila Rzayeva", "+994 55 666 77 88", [("PAN-OL", 3), ("HON-CB", 1)], nigar, end="Ready")
+    sale(5, "Kamila Rzayeva", "+994 55 666 77 88", [("PAN-OL", 3), ("HON-CB", 1)], nigar, end="Ready")
     sale(1, "Murad Ismayilov", "+994 51 444 55 66", [("HON-MN", 2), ("COF-ES", 2)], elvin, end="Confirmed")
     sale(1, "Aytan Karimli", "+994 70 565 43 21", [("PAN-HZ", 2), ("PAN-OA", 2)], nigar, end="Confirmed")
     sale(0, "Rashid Mehdiyev", "+994 50 787 65 43", [("TEA-EG", 2), ("HON-CH", 1)], nigar, end="New")

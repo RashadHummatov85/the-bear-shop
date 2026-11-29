@@ -176,6 +176,10 @@ def register_routes(app):
                 alerts.append(("late", "%s is late" % po["supplier_name"],
                                "Expected %s – call %s" % (day_text(app, po["expected_date"]), "the supplier"),
                                url_for("supplier_order", po_id=po["id"])))
+        for o in shop.orders.not_picked_up():
+            alerts.append(("late", "#%d %s not picked up" % (o["id"], o["customer_name"]),
+                           "Ready for %d days – call the customer or cancel" % o["days_waiting"],
+                           url_for("order", order_id=o["id"])))
         for ch in shop.prices.recent_changes():
             if ch["old_cost"] is not None and ch["cost_cents"] != ch["old_cost"]:
                 when = ("Starts " if ch["is_future"] else "Changed ") + day_text(app, ch["valid_from"])
