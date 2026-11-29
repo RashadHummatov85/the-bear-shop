@@ -37,6 +37,27 @@ def test_on_order_stops_double_buying(shop):
     assert shop.purchasing.shopping_list() == []
 
 
+def test_order_more_even_when_some_on_the_way(shop):
+    comb_low(shop)                                          # 1 free, target 6
+    shop.purchasing.send(shop.sup, [(shop.comb, 1)], shop.owner)
+    plain = {i["id"]: i for i in shop.purchasing.supplier_items(shop.sup)}
+    assert plain[shop.comb]["suggest"] == 4                 # 1 + 1 = min, so 6 - 1 - 1
+    shop.purchasing.send(shop.sup, [(shop.comb, 4)], shop.owner)
+    plain = {i["id"]: i for i in shop.purchasing.supplier_items(shop.sup)}
+    assert plain[shop.comb]["suggest"] == 0                 # enough is coming
+    picked = {i["id"]: i for i in shop.purchasing.supplier_items(shop.sup, chosen=shop.comb)}
+    assert picked[shop.comb]["chosen"] and picked[shop.comb]["suggest"] == 5   # owner asked: fill to target
+    assert picked[shop.honey]["suggest"] == 0
+
+
+def test_late_items(shop, clock):
+    po = shop.purchasing.send(shop.sup, [(shop.comb, 2), (shop.honey, 3)], shop.owner)
+    shop.purchasing.receive(po, {lines_of(shop, po)[shop.honey]: (3, 0)}, shop.helper)
+    assert shop.purchasing.late_items() == set()
+    clock.move(days=3)
+    assert shop.purchasing.late_items() == {shop.comb}      # honey already arrived
+
+
 def test_send_rules(shop):
     with pytest.raises(ShopError):
         shop.purchasing.send(shop.sup, [(shop.comb, 0)], shop.owner)

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile, badge with context %}
+{% block title %}Supplier order #{{ po.id }}{% endblock %}
+{% block content %}
+{% if user.role == 'owner' %}<a class="link" href="{{ url_for('supplier_orders') }}">← Supplier orders</a>{% else %}<a class="link" href="{{ url_for('today') }}">← Today</a>{% endif %}
+<div class="head" style="margin-top:10px">
+  <div>
+    <div class="eyebrow">Supplier order #{{ po.id }} · sent {{ po.sent_at|day }} · expected {{ po.expected_date|day }}</div>
+    <h1>{{ po.supplier_name }}</h1>
+    <p>{{ badge(po.status) }} {% if po.late %}{{ badge('Late') }} call {{ po.supplier_phone or 'the supplier' }}{% endif %}{% if po.note %} · “{{ po.note }}”{% endif %}</p>
+  </div>
+  <div class="big-money num">{{ po.total|euro }}</div>
+</div>
+
+<div class="grid main-side">
+  <form class="card flush" method="post" action="{{ url_for('supplier_receive', po_id=po.id) }}">
+    <div class="card-head"><div><h2>Items</h2><small>When goods arrive, enter how many came in good condition and how many were damaged.</small></div></div>
+    {% set open = po.status in ('Sent', 'Partly received') %}
+    <table>
+      <tr><th>Item</th><th class="r">Ordered</th><th class="r">Arrived</th><th class="r">Sent back</th><th class="r">Still to come</th><th class="r">Price</th>
+        {% if open %}<th class="r">Good now</th><th class="r">Damaged</th>{% endif %}</tr>
+      {% for l in lines %}
+      <tr>
+        <td><div class="item">{{ tile(l.category, sku=l.sku) }}<b>{{ l.product_name }}</b></div></td>
+        <td class="r num">{{ l.qty_ordered }}</td>
+        <td class="r num">{{ l.qty_received }}</td>
+        <td class="r num">{{ l.qty_rejected or '–' }}</td>
+        <td class="r num"><b>{{ l.still_owed or '✓' }}</b></td>
+        <td class="r num">{{ l.unit_cost_cents|euro }}</td>
+        {% if open %}
+        <td class="r">{% if l.still_owed %}<input class="qty" name="good_{{ l.id }}" type="number" min="0" max="{{ l.still_owed }}" value="{{ l.still_owed }}">{% endif %}</td>
+        <td class="r">{% if l.still_owed %}<input class="qty" name="bad_{{ l.id }}" type="number" min="0" max="{{ l.still_owed }}" value="0">{% endif %}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </table>
+    {% if open %}
+    <div class="row" style="padding: 14px 18px; border-top: 1px solid var(--line); align-items: flex-end">
+      <div style="flex:3"><label>Note (optional)</label><input name="note" placeholder="e.g. rest comes next week"></div>
+      <div><button class="btn btn-red" style="width:100%">{{ icon('check') }} Save delivery</button></div>
+    </div>
+    <p class="muted" style="font-size:12px;margin:0 18px 14px">Good items go on the shelf. Damaged ones go back to the supplier and are still expected.</p>
+    {% endif %}
+  </form>
+
+  <aside class="side">
+    <div class="card">
+      <h3>Deliveries</h3>
+      <ul class="timeline" style="margin-top:14px">
+        <li><b>Sent</b> <span class="muted">· {{ po.sent_at|day }} {{ po.sent_at|time }}</span></li>
+        {% for d in deliveries %}
+        <li><b>{{ d.received }} arrived</b>{% if d.rejected %}, {{ d.rejected }} damaged{% endif %} <span class="muted">· {{ d.received_at|day }} {{ d.received_at|time }}{% if d.user_name %} · {{ d.user_name }}{% endif %}</span>
+          {% if d.note %}<br><small class="muted">{{ d.note }}</small>{% endif %}</li>
+        {% endfor %}
+        {% if po.status in ('Received', 'Closed', 'Cancelled') %}<li><b>{{ po.status }}</b></li>{% endif %}
+      </ul>
+    </div>
+    {% if user.role == 'owner' and po.status == 'Partly received' %}
+    <form class="card" method="post" action="{{ url_for('supplier_close', po_id=po.id) }}" onsubmit="return confirm('Stop waiting for the rest of this order?')">
+      <h3>Rest will not come?</h3>
+      <p class="muted" style="font-size:12px">Close the order. Missing items show up on the shopping list again.</p>
+      <button class="btn btn-grey" style="width:100%">Close order</button>
+    </form>
+    {% endif %}
+    {% if user.role == 'owner' and po.status == 'Sent' %}
+    <form class="card" method="post" action="{{ url_for('supplier_cancel', po_id=po.id) }}" onsubmit="return confirm('Cancel this supplier order?')">
+      <h3>Cancel order</h3>
+      <p class="muted" style="font-size:12px">Only possible while nothing has arrived.</p>
+      <button class="btn btn-grey" style="width:100%">Cancel order</button>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

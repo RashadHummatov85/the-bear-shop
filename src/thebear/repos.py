@@ -164,7 +164,7 @@ class OrderRepo:
 
     def lines(self, order_id):
         return self.con.execute(
-            "SELECT l.*, p.name AS product_name, p.unit, p.category,"
+            "SELECT l.*, p.name AS product_name, p.sku, p.unit, p.category,"
             " COALESCE((SELECT SUM(r.qty) FROM returns r WHERE r.order_line_id = l.id), 0) AS returned"
             " FROM order_lines l JOIN products p ON p.id = l.product_id WHERE l.order_id = ? ORDER BY l.id",
             (order_id,)).fetchall()
@@ -261,7 +261,7 @@ class PurchaseRepo:
 
     def lines(self, po_id):
         return self.con.execute(
-            "SELECT pl.*, p.name AS product_name, p.unit, p.category FROM po_lines pl"
+            "SELECT pl.*, p.name AS product_name, p.sku, p.unit, p.category FROM po_lines pl"
             " JOIN products p ON p.id = pl.product_id WHERE pl.po_id = ? ORDER BY pl.id", (po_id,)).fetchall()
 
     def set_status(self, po_id, status):

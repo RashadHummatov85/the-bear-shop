@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile, badge, level with context %}
+{% block title %}Stock{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Stock</h1>
+    <p>{{ total }} items · {{ low_count }} below minimum · the black mark on each bar is the minimum</p>
+  </div>
+  <div class="tools">
+    <div class="chips">
+      <a class="chip {{ 'on' if not cat }}" href="{{ url_for('stock', q=q or None, show='low' if only_low else None) }}">All</a>
+      {% for c in categories %}
+      <a class="chip {{ 'on' if cat == c }}" href="{{ url_for('stock', cat=c, q=q or None, show='low' if only_low else None) }}">{{ c }}</a>
+      {% endfor %}
+    </div>
+    <a class="chip {{ 'on-red' if only_low }}" href="{{ url_for('stock', cat=cat, q=q or None, show=None if only_low else 'low') }}">Only low</a>
+    <a class="btn btn-line" href="{{ url_for('count', cat=cat) }}">{{ icon('count') }} Count stock</a>
+    {% if user.role == 'owner' %}<a class="btn btn-grey" href="{{ url_for('product_new') }}">{{ icon('plus') }} New item</a>{% endif %}
+  </div>
+</div>
+
+<div class="card flush">
+  <div class="card-head">
+    <form class="search" method="get" style="width: 340px">
+      {{ icon('search') }}
+      {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+      {% if only_low %}<input type="hidden" name="show" value="low">{% endif %}
+      <input name="q" value="{{ q }}" placeholder="Search name or code…">
+    </form>
+    <small>Sorted by category · click a row for history</small>
+  </div>
+  <table>
+    <tr>
+      <th>Item</th><th class="r">In stock</th><th class="r">Ordered by customers</th><th class="r">Free to sell</th>
+      <th class="r">Min / target</th><th>Level</th><th>Status</th><th class="r">On the way</th><th class="r">Price</th>
+    </tr>
+    {% for i in items %}
+    <tr class="click {{ 'hot' if i.status == 'out' }}" onclick="location='{{ url_for('product', product_id=i.id) }}'">
+      <td><div class="item">{{ tile(i.category, sku=i.sku) }}<div><b>{{ i.name }}</b><small>{{ i.sku }} · {{ i.supplier_name }}</small></div></div></td>
+      <td class="r num">{{ i.on_hand }} {{ i.unit }}</td>
+      <td class="r num muted">{{ i.reserved or '–' }}</td>
+      <td class="r num"><b>{{ i.available }}</b></td>
+      <td class="r num muted">{{ i.min_level }} / {{ i.target_level }}</td>
+      <td>{{ level(i) }}</td>
+      <td>{{ badge(i.status) }}</td>
+      <td class="r num">{{ i.on_order or '–' }}</td>
+      <td class="r num">{{ i.sell_cents|euro }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" class="empty">No items match.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

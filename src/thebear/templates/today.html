@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile, badge, level, shelf_photo with context %}
+{% block title %}Today{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Today</h1>
+    <p>{{ today.strftime('%A %d %B %Y') }} · what needs attention in the shop</p>
+  </div>
+  <div class="tools">
+    <a class="btn btn-grey" href="{{ url_for('count') }}">{{ icon('count') }} Count stock</a>
+    {% if user.role == 'owner' %}<a class="btn btn-line" href="{{ url_for('restock') }}">{{ icon('truck') }} Order from suppliers</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid cols-4" style="margin-bottom: 16px">
+  <a class="card kpi hot" href="{{ url_for('stock', show='low') }}">
+    <div class="label">Low or out of stock</div>
+    <div class="value">{{ low|length }}</div>
+    <div class="note red">{{ low|selectattr('status', 'equalto', 'out')|list|length }} out of stock</div>
+  </a>
+  <a class="card kpi" href="{{ url_for('stock') }}">
+    <div class="label">Stock value (buying price)</div>
+    <div class="value">{{ stock_value|euro }}</div>
+    <div class="note">everything on the shelves now</div>
+  </a>
+  <a class="card kpi" href="{{ url_for('orders') }}">
+    <div class="label">Open customer orders</div>
+    <div class="value">{{ open_orders }}</div>
+    <div class="note">{{ counts.get('Ready', 0) }} ready for pickup · {{ counts.get('New', 0) }} new</div>
+  </a>
+  <div class="card kpi">
+    <div class="label">Sales · last 7 days</div>
+    <div class="value">{{ sales|euro }}</div>
+    <div class="note">picked-up orders minus refunds</div>
+  </div>
+</div>
+
+<div class="grid cols-4" style="margin-bottom: 16px">
+  {% for s in shelves %}
+  <a class="shelf-card" href="{{ url_for('stock', cat=s.name) }}"{{ shelf_photo(s.name) }}>
+    {% if s.low %}<span class="tag red">{{ s.low }} low</span>{% else %}<span class="tag">All fine</span>{% endif %}
+    <h3>{{ s.name }} shelf</h3>
+    <small>{{ s.count }} items · {{ s.units }} units on the shelf</small>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="grid main-side">
+  <div>
+    <div class="card flush">
+      <div class="card-head">
+        <div><h2>Running low</h2><small>Free to sell = in stock minus what customers already ordered</small></div>
+        <a class="link" href="{{ url_for('stock') }}">All stock →</a>
+      </div>
+      {% if low %}
+      <table>
+        <tr><th>Item</th><th class="r">Free to sell</th><th class="r">Min</th><th>Level vs minimum</th><th>Status</th><th class="r">On the way</th><th class="r">To buy</th>{% if user.role == 'owner' %}<th></th>{% endif %}</tr>
+        {% for i in low %}
+        <tr class="click {{ 'hot' if i.status == 'out' }}" onclick="location='{{ url_for('product', product_id=i.id) }}'">
+          <td><div class="item">{{ tile(i.category, sku=i.sku) }}<div><b>{{ i.name }}</b><small>{{ i.supplier_name }}</small></div></div></td>
+          <td class="r num"><b>{{ i.available }}</b> {{ i.unit }}</td>
+          <td class="r num muted">{{ i.min_level }}</td>
+          <td>{{ level(i) }}</td>
+          <td>{{ badge(i.status) }}</td>
+          <td class="r num">{{ i.on_order or '–' }}{% if i.id in late_ids %} <span class="badge late">Late</span>{% endif %}</td>
+          <td class="r num">{% if i.to_buy %}<b>{{ i.to_buy }}</b>{% else %}<small class="muted" style="white-space:nowrap">enough coming</small>{% endif %}</td>
+          {% if user.role == 'owner' %}
+          <td class="r"><a class="btn {{ 'btn-red' if i.to_buy else 'btn-line' }} btn-small" onclick="event.stopPropagation()"
+                 href="{{ url_for('restock', supplier=i.supplier_id, item=i.id) }}">{{ icon('truck') }} {{ 'Order' if i.to_buy else 'Order more' }}</a></td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <div class="empty">Everything is above its minimum. 🎉</div>
+      {% endif %}
+    </div>
+
+    <div class="grid two" style="margin-top: 16px">
+      <div class="card flush">
+        <div class="card-head"><h3>Ready for pickup</h3><a class="link" href="{{ url_for('orders', status='Ready') }}">All →</a></div>
+        {% for o in ready %}
+        <a class="rowlink" href="{{ url_for('order', order_id=o.id) }}">
+          <span><b>#{{ o.id }} · {{ o.customer_name }}</b><small>{{ o.line_count }} items · ordered {{ o.created_at|day }}</small></span>
+          <b class="num">{{ o.total|euro }}</b></a>
+        {% else %}<div class="empty">No orders waiting.</div>{% endfor %}
+      </div>
+      <div class="card flush">
+        <div class="card-head"><h3>Waiting for delivery</h3>{% if user.role == 'owner' %}<a class="link" href="{{ url_for('supplier_orders') }}">All →</a>{% endif %}</div>
+        {% for po in waiting %}
+        <a class="rowlink" href="{{ url_for('supplier_order', po_id=po.id) }}">
+          <span><b>{{ po.supplier_name }}</b><small>#{{ po.id }} · {{ po.qty_received }} of {{ po.qty_ordered }} arrived · expected {{ po.expected_date|day }}</small></span>
+          {% if po.late %}{{ badge('Late') }}{% else %}{{ badge(po.status) }}{% endif %}</a>
+        {% else %}<div class="empty">Nothing on the way.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <div class="card">
+      <div class="card-head plain"><h2>Alerts</h2><span class="muted" style="font-size:12px">{{ alerts|length }}</span></div>
+      <ul class="alerts">
+        {% for kind, title, text, link in alerts %}
+        <li class="{{ kind }}"><span class="ic">{{ icon('clock' if kind == 'late' else ('trend' if kind == 'price' else 'alert')) }}</span>
+          <a href="{{ link }}"><b>{{ title }}</b><small class="muted">{{ text }}</small></a></li>
+        {% else %}
+        <li><small class="muted">No alerts.</small></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% if ticket and user.role == 'owner' %}
+    <div class="ticket" style="margin-top: 16px">
+      <div class="top">
+        <div><div class="meta">Suggested order · arrives {{ ticket.arrives|day }}</div><h3>{{ ticket.supplier_name }}</h3></div>
+        <span class="badge low">To order</span>
+      </div>
+      <div class="lines">
+        {% for l in ticket.lines %}
+        <div class="line"><span class="who-item">{% if photo(l.sku) %}<img src="{{ photo(l.sku) }}" alt="">{% endif %}{{ l.to_buy }} × {{ l.name }}</span><span class="num">{{ l.line_total|euro }}</span></div>
+        {% endfor %}
+      </div>
+      <div class="total"><span class="muted">Estimated total</span><b>{{ ticket.total|euro }}</b></div>
+      <a class="btn btn-red btn-big" href="{{ url_for('restock', supplier=ticket.supplier_id) }}">{{ icon('truck') }} Build order</a>
+      {% if tickets|length > 1 %}<p class="muted" style="font-size:12px;margin:10px 0 0;text-align:center">+ {{ tickets|length - 1 }} more supplier{{ 's' if tickets|length > 2 }} to order from</p>{% endif %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

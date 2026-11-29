@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile, badge, level with context %}
+{% block title %}{{ item.name }}{% endblock %}
+{% block content %}
+<a class="link" href="{{ url_for('stock') }}">← Stock</a>
+<div class="head" style="margin-top: 10px">
+  <div class="hero-item">
+    {{ tile(item.category, big=True, sku=item.sku) }}
+    <div>
+      <div class="eyebrow">{{ item.category }} · {{ item.sku }} · {{ item.supplier_name }}</div>
+      <h1>{{ item.name }}</h1>
+      <p>{{ badge(item.status) }} &nbsp; sold per {{ item.unit }} · selling price {{ item.sell_cents|euro }}</p>
+    </div>
+  </div>
+  <div class="tools">
+    <a class="btn btn-grey" href="{{ url_for('price_edit', product_id=item.id) }}">{{ icon('price') }} Prices</a>
+    {% if user.role == 'owner' %}<a class="btn btn-line" href="{{ url_for('restock', supplier=item.supplier_id, item=item.id) }}">{{ icon('truck') }} Order from {{ item.supplier_name }}</a>{% endif %}
+    <a class="btn btn-red" href="{{ url_for('count', cat=item.category, item=item.id) }}">{{ icon('count') }} Count this item</a>
+  </div>
+</div>
+
+<div class="grid cols-4" style="margin-bottom: 16px">
+  <div class="card kpi"><div class="label">In stock</div><div class="value">{{ item.on_hand }}</div><div class="note">{{ item.unit }}s on the shelf</div></div>
+  <div class="card kpi"><div class="label">Ordered by customers</div><div class="value">{{ item.reserved }}</div><div class="note">kept aside, not picked up yet</div></div>
+  <div class="card kpi {{ 'hot' if item.status != 'ok' }}"><div class="label">Free to sell</div><div class="value">{{ item.available }}</div><div class="note {{ 'red' if item.status != 'ok' }}">minimum {{ item.min_level }} · target {{ item.target_level }}</div></div>
+  <div class="card kpi"><div class="label">On the way</div><div class="value">{{ item.on_order }}</div><div class="note">{% if item.to_buy %}buy {{ item.to_buy }} more{% else %}from open supplier orders{% endif %}</div></div>
+</div>
+
+<div class="grid main-side">
+  <div class="card flush">
+    <div class="card-head"><h2>Stock history</h2><small>last 30 changes</small></div>
+    <table>
+      <tr><th>When</th><th>What</th><th class="r">Change</th><th>By</th></tr>
+      {% for m in moves %}
+      <tr>
+        <td>{{ m.at|day }} <small>{{ m.at|time }}</small></td>
+        <td>{{ {'sale': 'Sold', 'delivery': 'Delivery arrived', 'return': 'Customer return', 'count': 'Stock count', 'start': 'Starting stock'}[m.reason] }} <small>{{ m.ref or '' }}</small></td>
+        <td class="r num" style="color: {{ 'var(--green)' if m.change > 0 else ('var(--red)' if m.change < 0 else 'inherit') }}"><b>{{ '%+d'|format(m.change) }}</b></td>
+        <td class="muted">{{ m.user_name or '' }}</td>
+      </tr>
+      {% else %}<tr><td colspan="4" class="empty">No changes yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <aside class="side">
+    <div class="card">
+      <h3>Level</h3>
+      <div style="margin: 14px 0 8px">{{ level(item, wide=True) }}</div>
+      <div class="stats"><span class="muted">Free to sell</span><b>{{ item.available }} / {{ item.target_level }}</b></div>
+      {% if user.role == 'owner' %}
+      <form method="post" action="{{ url_for('set_levels', product_id=item.id) }}" style="margin-top: 14px">
+        <div class="row">
+          <div class="field"><label>Minimum</label><input name="min_level" type="number" min="0" value="{{ item.min_level }}"></div>
+          <div class="field"><label>Target</label><input name="target_level" type="number" min="1" value="{{ item.target_level }}"></div>
+        </div>
+        <button class="btn btn-grey" style="width:100%">Save levels</button>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Low when free to sell drops to the minimum. Then we buy back up to the target.</p>
+      </form>
+      {% endif %}
+    </div>
+    {% if chart %}
+    <div class="card">
+      <div class="split"><h3>Price over time</h3><a class="link" href="{{ url_for('price_edit', product_id=item.id) }}">Details →</a></div>
+      {% include "_price_chart.html" %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile, badge, level with context %}
+{% block title %}Count stock{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Count stock</h1>
+    <p>Go shelf by shelf. Count what is really there and save – the difference goes into the stock history.</p>
+  </div>
+  <div class="tools">
+    <span class="muted num" style="font-size:13px">{{ counted_total }} of {{ total }} counted</span>
+    <div class="level" style="width:140px"><div class="fill low" style="width: {{ counted_total / total * 100 if total else 0 }}%"></div></div>
+    <form method="post" action="{{ url_for('restart_count') }}"><button class="btn btn-grey btn-small">Start over</button></form>
+    <a class="btn btn-dark" href="{{ url_for('stock') }}">{{ icon('check') }} Finish count</a>
+  </div>
+</div>
+
+<div class="grid three">
+  <aside>
+    <div class="shelf-card" style="margin-bottom: 14px; min-height: 150px;{% if shelf(cat) %} background-image: linear-gradient(180deg, rgba(22,20,18,.05) 30%, rgba(22,20,18,.85)), url('{{ shelf(cat) }}'){% endif %}">
+      <span class="tag">Now counting</span>
+      <h3>{{ cat }} shelf</h3>
+      <small>{{ items|length }} items</small>
+    </div>
+    <div class="eyebrow">Shelves</div>
+    <ul class="areas">
+      {% for a in areas %}
+      <li><a href="{{ url_for('count', cat=a.name) }}" class="{{ 'on' if a.name == cat }}">
+        <span class="box {{ 'done' if a.done == a.total else ('now' if a.name == cat else '') }}">{% if a.done == a.total or a.name == cat %}{{ icon('check' if a.done == a.total else 'arrow') }}{% endif %}</span>
+        {{ a.name }} <span class="c">{{ a.done }} / {{ a.total }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  {% if current %}
+  <section>
+    <div class="card">
+      <div class="hero-item">
+        {{ tile(current.category, big=True, sku=current.sku) }}
+        <div>
+          <div class="eyebrow">Item {{ items.index(current) + 1 }} of {{ items|length }} · {{ cat }} shelf</div>
+          <h1>{{ current.name }}</h1>
+          <p class="muted" style="margin:6px 0 0;font-size:13px">Count every {{ current.unit }} · system says <b>{{ current.on_hand }}</b>
+            {% if last %} · last count {{ last.at|day }}{% endif %}</p>
+        </div>
+      </div>
+    </div>
+
+    <form class="card" method="post" action="{{ url_for('save_count', product_id=current.id) }}">
+      <input type="hidden" name="cat" value="{{ cat }}">
+      <input type="hidden" name="next_item" value="{{ nxt.id if nxt else '' }}">
+      <div class="counter">
+        <button type="button" class="pm minus" onclick="add(-1)">−</button>
+        <div><input class="big num" id="counted" name="counted" type="number" min="0" value="{{ current.on_hand }}" inputmode="numeric"><div class="unit">{{ current.unit }}s counted</div></div>
+        <button type="button" class="pm plus" onclick="add(1)">+</button>
+      </div>
+      <div class="quick">
+        <button type="button" onclick="add(1)">+1</button>
+        <button type="button" onclick="add(5)">+5</button>
+        <button type="button" onclick="add(10)">+10</button>
+        <button type="button" onclick="setTo(0)">Empty</button>
+        <button type="button" onclick="setTo({{ current.on_hand }})">Same as system</button>
+      </div>
+      <div class="hint {{ current.status }}" id="hint">
+        <span id="hint-text"></span>
+        <b class="num"><span id="hint-num">{{ current.on_hand }}</span> / min {{ current.min_level }}</b>
+      </div>
+      <div class="row" style="margin-top: 16px">
+        {% if nxt %}<a class="btn btn-line" href="{{ url_for('count', cat=cat, item=nxt.id) }}">Skip item</a>{% endif %}
+        <button class="btn btn-red">Save{% if nxt %} · next: {{ nxt.name }}{% endif %} {{ icon('arrow') }}</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="card flush queue">
+    <div class="card-head"><h3>{{ cat }} shelf</h3><small>{{ items|length }} items</small></div>
+    {% for i in items %}
+    <a href="{{ url_for('count', cat=cat, item=i.id) }}" class="{{ 'now' if i.id == current.id }}">
+      {{ tile(i.category, sku=i.sku) }}
+      <span>{{ i.name }}<small class="muted">{% if i.id == current.id %}counting now{% elif i.id in done %}counted ✓{% else %}min {{ i.min_level }}{% endif %}</small></span>
+      <span class="val num">{{ i.on_hand }}</span>
+    </a>
+    {% endfor %}
+    <div style="padding: 14px">
+      <div class="stats"><span class="muted">Counted today</span><b>{{ counted_total }} / {{ total }}</b></div>
+      <div class="stats"><span class="muted">Left on this shelf</span><b>{{ items|rejectattr('id', 'in', done)|list|length }}</b></div>
+    </div>
+  </aside>
+  {% else %}
+  <div class="card empty">No items on this shelf.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if current %}
+<script>
+  const box = document.getElementById('counted');
+  const min = {{ current.min_level }}, reserved = {{ current.reserved }}, system = {{ current.on_hand }};
+  function add(n) { box.value = Math.max(0, (parseInt(box.value, 10) || 0) + n); show(); }
+  function setTo(n) { box.value = n; show(); }
+  function show() {
+    const counted = parseInt(box.value, 10) || 0;
+    const free = counted - reserved;
+    const hint = document.getElementById('hint');
+    let text = 'Above minimum';
+    hint.className = 'hint ok';
+    if (free <= 0) { text = '⚠ Nothing free to sell'; hint.className = 'hint out'; }
+    else if (free <= min) { text = '⚠ Below minimum – will show on the shopping list'; hint.className = 'hint'; }
+    const diff = counted - system;
+    if (diff) text += ' · ' + (diff > 0 ? '+' : '') + diff + ' vs system';
+    document.getElementById('hint-text').textContent = text;
+    document.getElementById('hint-num').textContent = counted;
+  }
+  box.addEventListener('input', show);
+  show();
+</script>
+{% endif %}
+{% endblock %}

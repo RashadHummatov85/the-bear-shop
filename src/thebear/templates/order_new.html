@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile, badge, stepper with context %}
+{% block title %}New order{% endblock %}
+{% block content %}
+<a class="link" href="{{ url_for('orders') }}">← Customer orders</a>
+<div class="head" style="margin-top:10px">
+  <div><h1>New customer order</h1><p>Pick the items, then save. Prices are taken from today's price list and stay fixed for this order.</p></div>
+</div>
+
+<form method="post" class="grid main-side">
+  <div class="card flush">
+    <div class="card-head">
+      <div class="search" style="width: 320px">{{ icon('search') }}<input id="filter" placeholder="Find an item…" autocomplete="off"></div>
+      <div class="chips">
+        <a class="chip on" href="#" data-cat="">All</a>
+        {% for c in categories %}<a class="chip" href="#" data-cat="{{ c }}">{{ c }}</a>{% endfor %}
+      </div>
+    </div>
+    <table id="items">
+      <tr><th>Item</th><th class="r">Free to sell</th><th class="r">Price</th><th class="r">Amount</th></tr>
+      {% for i in items %}
+      <tr data-name="{{ i.name|lower }}" data-cat="{{ i.category }}">
+        <td><div class="item">{{ tile(i.category, sku=i.sku) }}<div><b>{{ i.name }}</b><small>{{ i.sku }}</small></div></div></td>
+        <td class="r num">{% if i.status == 'out' %}{{ badge('out') }}{% else %}{{ i.available }} {{ i.unit }}{% endif %}</td>
+        <td class="r num">{{ i.sell_cents|euro }}</td>
+        <td class="r">{{ stepper('qty_%d'|format(i.id), f.get('qty_%d'|format(i.id)) or 0) }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <aside class="side" style="position: sticky; top: 76px">
+    <div class="ticket">
+      <div class="meta">Order for</div>
+      <div class="field" style="margin-top:8px"><label>Customer name</label><input name="customer" value="{{ f.customer }}" required></div>
+      <div class="field"><label>Phone (optional)</label><input name="phone" value="{{ f.phone }}" placeholder="+994 …"></div>
+      <div class="field"><label>Pickup day (optional)</label><input name="pickup_date" type="date" min="{{ today.isoformat() }}" value="{{ f.pickup_date }}"></div>
+      <div class="field"><label>Note</label><input name="note" value="{{ f.note }}" placeholder="e.g. gift wrap"></div>
+      <div class="lines" id="summary"><small class="muted">No items yet.</small></div>
+      <div class="total"><span class="muted">Total</span><b id="total">€0.00</b></div>
+      <button class="btn btn-red btn-big" name="confirm" value="1">{{ icon('check') }} Save and confirm</button>
+      <button class="btn btn-grey btn-big" style="margin-top:8px">Save as New (not confirmed)</button>
+      <p class="muted" style="font-size:12px;margin:10px 0 0">Confirming keeps the items aside so nobody else can buy them.</p>
+    </div>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const prices = { {% for i in items %}"qty_{{ i.id }}": [{{ i.sell_cents or 0 }}, {{ i.name|tojson }}],{% endfor %} };
+  const euro = c => '€' + (c / 100).toFixed(2);
+  function refresh() {
+    let total = 0, html = '';
+    document.querySelectorAll('#items input').forEach(inp => {
+      const n = parseInt(inp.value, 10) || 0;
+      if (n > 0) {
+        const [p, name] = prices[inp.name];
+        total += n * p;
+        html += `<div class="line"><span>${n} × ${name}</span><span>${euro(n * p)}</span></div>`;
+      }
+    });
+    document.getElementById('summary').innerHTML = html || '<small class="muted">No items yet.</small>';
+    document.getElementById('total').textContent = euro(total);
+  }
+  document.getElementById('items').addEventListener('input', refresh);
+  refresh();
+
+  // simple filter by name and category
+  let cat = '';
+  function filter() {
+    const q = document.getElementById('filter').value.toLowerCase();
+    document.querySelectorAll('#items tr[data-name]').forEach(tr => {
+      tr.style.display = (!q || tr.dataset.name.includes(q)) && (!cat || tr.dataset.cat === cat) ? '' : 'none';
+    });
+  }
+  document.getElementById('filter').addEventListener('input', filter);
+  document.querySelectorAll('.chip[data-cat]').forEach(ch => ch.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelectorAll('.chip[data-cat]').forEach(c => c.classList.remove('on'));
+    ch.classList.add('on'); cat = ch.dataset.cat; filter();
+  }));
+  document.getElementById('filter').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+</script>
+{% endblock %}

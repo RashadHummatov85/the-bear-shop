@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block content %}
+<a class="link" href="{{ url_for('restock') }}">← Order from suppliers</a>
+<div class="head" style="margin-top:10px"><div><h1>Suppliers</h1><p>Who we buy from and how many days they need to deliver.</p></div></div>
+<div class="grid main-side">
+  <div class="card flush">
+    <table>
+      <tr><th>Supplier</th><th>Contact</th><th>Phone</th><th class="r">Delivery days</th><th class="r">Items</th></tr>
+      {% for s in suppliers %}
+      <tr class="click" onclick="location='{{ url_for('restock', supplier=s.id) }}'">
+        <td><b>{{ s.name }}</b></td><td>{{ s.contact or '–' }}</td><td>{{ s.phone or '–' }}</td>
+        <td class="r num">{{ s.lead_days }}</td><td class="r num">{{ s.product_count }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <form class="card" method="post">
+    <h3>Add supplier</h3>
+    <div class="field" style="margin-top:12px"><label>Name</label><input name="name" value="{{ f.name }}" required></div>
+    <div class="field"><label>Contact person</label><input name="contact" value="{{ f.contact }}"></div>
+    <div class="field"><label>Phone</label><input name="phone" value="{{ f.phone }}"></div>
+    <div class="field"><label>Delivery days</label><input name="lead_days" type="number" min="0" value="{{ f.lead_days or 2 }}"></div>
+    <button class="btn btn-red" style="width:100%">Add supplier</button>
+  </form>
+</div>
+{% endblock %}
