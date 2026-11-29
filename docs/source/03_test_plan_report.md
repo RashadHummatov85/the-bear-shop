@@ -232,10 +232,11 @@ Severity: High = feature unusable, Medium = wrong result in some cases, Low = co
 | D-07 | 2026-11-29 | Looking at the Today page in the browser | Medium | Shelf cards showed `<built-in method items of dict>` instead of the number of items, because Jinja reads `s.items` as the dict method. | Renamed the key to `count`. |
 | D-08 | 2026-11-29 | Unit test `test_order_more_even_when_some_on_the_way` | Low (test) | Expected value forgot that 1 free + 2 on the way is already above the minimum of 2, so the shopping list correctly suggests 0. | Changed the amounts in the test. |
 | D-09 | 2026-11-29 | Test `test_cent_totals_are_exact` | Low (test) | The line meant to show a float rounding error used `10 * 0.1 + 0.2`, which happens to be exact in floating point, so the test failed. | Changed it to `sum([0.1] * 10) != 1.0`, which really shows the problem. |
+| D-10 | 2026-11-29 | CI run on Python 3.12 (GitHub Actions) | Low (test) | The float example `sum([0.1] * 10) != 1.0` passed on Python 3.8 but failed on 3.12, because `sum()` adds floats more precisely since 3.12. The test depended on the Python version. | Add the floats in a plain loop, which shows the rounding error on every version. Found only because CI runs a second Python version. |
 <!-- /AUTO:defects -->
 
-**What the defects say.** Five of nine defects were mistakes in tests (wrong expected values), not in the
+**What the defects say.** Six of ten defects were mistakes in my tests (mostly wrong expected values), not in the
 code. Writing the expected value from the requirement first and the test second would have avoided
-most of them. The two real code defects with Medium/High severity (D-01, D-05) were both found by
+most of them, and D-10 shows why CI on a second Python version is worth having. The real code defects with Medium/High severity (D-01, D-05) were both found by
 automated tests, D-07 only by looking at the page in a browser, which is why manual checking stays part
 of the plan.
