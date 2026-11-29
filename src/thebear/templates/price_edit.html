@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile with context %}
+{% block title %}Price · {{ item.name }}{% endblock %}
+{% set m = margin_percent(item.sell_cents, item.cost_cents) %}
+{% block content %}
+<a class="link" href="{{ url_for('prices') }}">← Prices</a>
+<div class="head" style="margin-top:10px">
+  <div class="hero-item">
+    {{ tile(item.category, big=True) }}
+    <div>
+      <div class="eyebrow">{{ item.category }} · {{ item.sku }} · {{ item.supplier_name }}</div>
+      <h1>{{ item.name }}</h1>
+      <p><a class="link" href="{{ url_for('product', product_id=item.id) }}">Stock and history →</a></p>
+    </div>
+  </div>
+</div>
+
+<div class="grid two">
+  <div>
+    <div class="card">
+      <div class="split"><h3>Price today</h3><small>per {{ item.unit }}</small></div>
+      {% set circ = 2 * 3.14159 * 60 %}
+      {% set cost_part = item.cost_cents / item.sell_cents %}
+      <div class="donut-wrap" style="margin-top: 12px">
+        <div class="donut">
+          <svg viewBox="0 0 150 150" width="150" height="150">
+            <circle cx="75" cy="75" r="60" fill="none" stroke="#EFEBE6" stroke-width="18"/>
+            <circle cx="75" cy="75" r="60" fill="none" stroke="#B42318" stroke-width="18"
+                    stroke-dasharray="{{ circ * (1 - cost_part) }} {{ circ }}" stroke-dashoffset="{{ -circ * cost_part }}" transform="rotate(-90 75 75)"/>
+            <circle cx="75" cy="75" r="60" fill="none" stroke="#5C5650" stroke-width="18"
+                    stroke-dasharray="{{ circ * cost_part }} {{ circ }}" transform="rotate(-90 75 75)"/>
+          </svg>
+          <div class="mid"><b class="num">{{ item.sell_cents|euro }}</b><small class="muted">selling price</small></div>
+        </div>
+        <ul class="legend">
+          <li><i style="background:#5C5650"></i> Buying price <span class="num">{{ item.cost_cents|euro }}</span></li>
+          <li><i style="background:#B42318"></i> We keep <span class="num">{{ (item.sell_cents - item.cost_cents)|euro }}</span></li>
+          <li style="border-top:1px solid var(--line);margin-top:4px;padding-top:9px"><b>Margin</b>
+            <span class="num" style="color: {{ 'var(--red)' if m < TARGET_MARGIN else 'var(--green)' }}">{{ m }}%</span></li>
+        </ul>
+      </div>
+    </div>
+
+    {% if user.role == 'owner' %}
+    <form class="card" method="post">
+      <div class="split"><h3>Set a new price</h3><span class="badge {{ 'out' if m < TARGET_MARGIN else 'ok' }}" id="sim-badge">margin {{ m }}%</span></div>
+      <p class="muted" style="font-size:12.5px;margin:6px 0 14px">The old price stays in the history. Orders already made keep their old price.</p>
+      <div class="row">
+        <div class="field"><label>Selling price (€)</label><input id="sell" name="sell" value="{{ f.sell or '%.2f'|format(item.sell_cents / 100) }}" required></div>
+        <div class="field"><label>Buying price (€)</label><input id="cost" name="cost" value="{{ f.cost or '%.2f'|format(item.cost_cents / 100) }}" required></div>
+        <div class="field"><label>From day</label><input name="valid_from" type="date" min="{{ today.isoformat() }}" value="{{ f.valid_from or today.isoformat() }}"></div>
+      </div>
+      <input type="range" id="slider" min="{{ (item.cost_cents / 100)|round(1) }}" max="{{ (item.sell_cents * 1.6 / 100)|round(1) }}" step="0.1" value="{{ item.sell_cents / 100 }}" style="width:100%;accent-color:#B42318;padding:0;border:0">
+      <div class="note-box" id="sim-text" style="margin: 10px 0 14px; background: var(--green-soft)"></div>
+      <div class="field"><label>Why (optional)</label><input name="note" value="{{ f.note }}" placeholder="e.g. supplier raised prices"></div>
+      <button class="btn btn-red">Save new price</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Price over time</h3>
+      {% include "_price_chart.html" %}
+    </div>
+    <div class="card flush">
+      <div class="card-head"><h3>All prices</h3></div>
+      <table>
+        <tr><th>From</th><th class="r">Selling</th><th class="r">Buying</th><th class="r">Margin</th><th>Why</th></tr>
+        {% for h in history|reverse %}
+        <tr class="{{ 'hot' if h.is_current }}">
+          <td>{{ h.valid_from|day }} {% if h.is_current %}<span class="badge ok">now</span>{% elif h.is_future %}<span class="badge confirmed">planned</span>{% endif %}</td>
+          <td class="r num"><b>{{ h.sell_cents|euro }}</b></td><td class="r num">{{ h.cost_cents|euro }}</td>
+          <td class="r num">{{ h.margin }}%</td><td class="muted">{{ h.note or '' }}{% if h.user_name %} <small>· {{ h.user_name }}</small>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if user.role == 'owner' %}
+<script>
+  const sell = document.getElementById('sell'), cost = document.getElementById('cost'), slider = document.getElementById('slider');
+  const target = {{ TARGET_MARGIN }};
+  function sim() {
+    const s = parseFloat(sell.value.replace(',', '.')) || 0, c = parseFloat(cost.value.replace(',', '.')) || 0;
+    const m = s ? ((s - c) / s * 100) : 0;
+    const need = c / (1 - target / 100);
+    const badge = document.getElementById('sim-badge'), box = document.getElementById('sim-text');
+    badge.textContent = 'margin ' + m.toFixed(1) + '%';
+    badge.className = 'badge ' + (m < target ? 'out' : 'ok');
+    box.style.background = m < target ? 'var(--red-soft)' : 'var(--green-soft)';
+    box.textContent = s < c ? 'Selling price is below the buying price – this cannot be saved.'
+      : m < target ? `Below the ${target}% target. Sell for €${need.toFixed(2)} or more to reach it.`
+      : `At €${s.toFixed(2)} we keep €${(s - c).toFixed(2)} per item.`;
+  }
+  slider.addEventListener('input', () => { sell.value = parseFloat(slider.value).toFixed(2); sim(); });
+  sell.addEventListener('input', () => { slider.value = sell.value; sim(); });
+  cost.addEventListener('input', sim);
+  sim();
+</script>
+{% endif %}
+{% endblock %}

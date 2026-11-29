@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, tile with context %}
+{% block title %}Prices{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Prices{% if cat %} · {{ cat }}{% endif %}</h1>
+    <p>Selling and buying price per item. Margin = what we keep from the selling price. Our target is {{ TARGET_MARGIN|int }}%.</p>
+  </div>
+  <div class="tools chips">
+    <a class="chip {{ 'on' if not cat }}" href="{{ url_for('prices') }}">All</a>
+    {% for c in categories %}<a class="chip {{ 'on' if cat == c }}" href="{{ url_for('prices', cat=c) }}">{{ c }}</a>{% endfor %}
+  </div>
+</div>
+
+<div class="grid main-side" style="grid-template-columns: 1fr 440px">
+  <div class="card flush">
+    <table>
+      <tr><th>Item</th><th class="r">Selling</th><th class="r">Buying</th><th class="r">Margin</th><th></th></tr>
+      {% for i in items %}
+      <tr class="click" onclick="location='{{ url_for('price_edit', product_id=i.id) }}'">
+        <td><div class="item">{{ tile(i.category) }}<div><b>{{ i.name }}</b><small>{{ i.sku }}</small></div></div></td>
+        <td class="r num"><b>{{ i.sell_cents|euro }}</b></td>
+        <td class="r num">{{ i.cost_cents|euro }}</td>
+        <td class="r num" style="color: {{ 'var(--red)' if i.margin < TARGET_MARGIN else 'inherit' }}"><b>{{ i.margin }}%</b></td>
+        <td class="r"><span class="link">{{ 'Change' if user.role == 'owner' else 'History' }} →</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <aside class="side">
+    <div class="card">
+      <div class="split"><h3>Margin vs target</h3><small>{{ items|length }} items</small></div>
+      <div class="bars" style="margin-top: 14px">
+        {% set scale = 70 %}
+        {% for i in items|sort(attribute='margin') %}
+        <div class="bar-row" style="grid-template-columns: 150px 1fr 48px">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ i.name }}</span>
+          <div class="track">
+            <div class="fill {{ 'under' if i.margin < TARGET_MARGIN }}" style="width: {{ [i.margin / scale * 100, 100]|min }}%"></div>
+            <div class="target" style="left: {{ TARGET_MARGIN / scale * 100 }}%"></div>
+          </div>
+          <span class="pct {{ 'under' if i.margin < TARGET_MARGIN }}">{{ i.margin }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0">Dashed line = {{ TARGET_MARGIN|int }}% target. Red bars are below it.</p>
+    </div>
+
+    <div class="card">
+      <h3>Price changes · last 30 days</h3>
+      <ul class="alerts" style="margin-top:8px">
+        {% for ch in changes %}
+        <li class="price"><span class="ic">{{ icon('trend') }}</span>
+          <a href="{{ url_for('price_edit', product_id=ch.product_id) }}"><b>{{ ch.product_name }}</b>
+          <small class="muted">sell {{ ch.old_sell|euro }} → {{ ch.sell_cents|euro }} · buy {{ ch.old_cost|euro }} → {{ ch.cost_cents|euro }} ·
+            {{ 'from ' if ch.is_future }}{{ ch.valid_from|day }}</small></a></li>
+        {% else %}<li><small class="muted">No changes.</small></li>{% endfor %}
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}
