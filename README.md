@@ -26,6 +26,7 @@ assistants to
 | [05_change_request.pdf](docs/05_change_request.pdf) | CR-01 with options, impact analysis and updated artifacts |
 | [06_code_review.pdf](docs/06_code_review.pdf) | Code review checklist applied to my own code, findings and fixes |
 | [07_reflection.pdf](docs/07_reflection.pdf) | Reflection, including the use of AI tools |
+| [Report_Rashad_Hummatov_SWE.pdf](docs/Report_Rashad_Hummatov_SWE.pdf) | Project report that summarises all of the above (also as .docx) |
 
 Sources: `docs/source/*.md`, diagrams `docs/diagrams/*.puml` (PlantUML) with PNGs in
 `docs/diagrams/png/`, test results `docs/test_results.csv`, defect log `docs/defect_log.md`,
